@@ -1,0 +1,34 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: auth-logs
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: auth
+          service: auth-service
+          __path__: /var/log/services/auth/*.log
+
+  - job_name: system-chats-logs
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: chats
+          service: system-chats-service
+          __path__: /var/log/services/system-chats/*.log
+
+  - job_name: gateway-logs
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: gateway
+          service: gateway-service
+          __path__: /var/log/services/gateway/*.log

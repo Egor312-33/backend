@@ -1,0 +1,321 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+"""Cleaned Access from Proto"""
+enum Access {
+  BYLINK
+  PRIVATE
+  PUBLIC
+}
+
+type AccountModel {
+  """Account last update date"""
+  createdAt: DateTime!
+
+  """User email address"""
+  email: String
+
+  """Unique identifier of the account"""
+  id: ID!
+
+  """Flag indicating if email is verified"""
+  isEmailVerified: Boolean!
+
+  """Flag indicating if phone is verified"""
+  isPhoneVerified: Boolean!
+
+  """User phone number"""
+  phone: String
+
+  """Account role (USER, ADMIN, etc.)"""
+  role: Role!
+
+  """Account creation date"""
+  updatedAt: DateTime!
+  user: UserModel
+
+  """Associated User ID"""
+  userId: String
+}
+
+enum AuthType {
+  EMAIL
+  PHONE
+  UNRECOGNIZED
+}
+
+type CategoryModel {
+  """Category last update date"""
+  createdAt: DateTime!
+
+  """Unique identifier of the category"""
+  id: ID!
+  slug: String!
+
+  """Category type (VIDEO, BLOG, etc.)"""
+  targets: [TargetType!]!
+  thumbnailUrl: String!
+  translations: [CategoryTranslationModel!]!
+
+  """Category creation date"""
+  updatedAt: DateTime!
+}
+
+input CategoryTranslationInput {
+  description: String
+  language: Language!
+  title: String!
+}
+
+type CategoryTranslationModel {
+  description: String
+  id: String!
+  language: Language!
+  title: String!
+}
+
+input ConfirmVideoUploadInput {
+  contentType: String!
+  fileKey: String!
+  videoId: String!
+}
+
+type ConfirmVideoUploadPayload {
+  success: Boolean!
+}
+
+input CreateCategoryInput {
+  translations: [CategoryTranslationInput!]!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type DeleteCategoryPayload {
+  """Response chech delete category"""
+  status: Boolean!
+}
+
+input GetAccountsInput {
+  """"""
+  ids: [String!]!
+}
+
+type GetUserMessagesPayload {
+  chatId: ID!
+  encryptedChatKey: String!
+  messages: [SystemMessageModel!]!
+}
+
+"""Cleaned Language from Proto"""
+enum Language {
+  EN
+  RU
+}
+
+type LoginNotificationPayload {
+  authTag: String!
+  content: String!
+  iv: String!
+  messageId: ID!
+  userId: String!
+}
+
+type Mutation {
+  confirmVideoUpload(input: ConfirmVideoUploadInput!): ConfirmVideoUploadPayload!
+  createCategoryVideo(
+    """Файл обложка категории (изображение или GIF)"""
+    image: Upload!
+    input: CreateCategoryInput!
+  ): CategoryModel!
+  deleteAvatarProfile(key: String!): Boolean!
+  deleteCategory(slug: String!): DeleteCategoryPayload!
+  loginByPassword: Boolean!
+
+  """Clears the refresh token cookie and logs the user out."""
+  logoutUser: Boolean!
+
+  """Issues a new access token using the refresh token from cookies."""
+  refreshTokens: VerifyOtpPayload!
+
+  """Sends a one-time password (OTP) to the provided email or phone number."""
+  sendOtp(input: SendOtpInput!): SendOtpPayload!
+  updateAvatarProfile(
+    """Файл аватара (изображение или GIF)"""
+    avatar: Upload!
+  ): UpdateAvatarPayload!
+  updateCategory(
+    """Файл обложка категории (изображение или GIF)"""
+    image: Upload
+    input: UpdateCategoryInput!
+    slug: String!
+  ): CategoryModel!
+  updateSettingsVideo(categoryId: [String!]!, input: UpdateVideoInput!, slug: String!): VideoModel!
+
+  """
+  Verifies the OTP and sets a secure refresh token cookie. Returns an access token.
+  """
+  verifyOtp(input: VerifyOtpInput!): VerifyOtpPayload!
+}
+
+type Query {
+  GetAccount: AccountModel!
+  GetAccounts(input: GetAccountsInput!): [AccountModel!]!
+  checkAvailabilityCategory(slug: String!): checkAvailabilityCategoryPayload!
+  getAllVideosOwner: [VideoModel!]!
+  getCategories(targets: [TargetType!]): [CategoryModel!]!
+  getCategoryWithTranslations(slug: String!): CategoryModel!
+  getMe(id: String!): UserModel
+  getPublicVideoBySlug(slug: String!): VideoModel!
+  getSettingVideoBySlug(slug: String!): VideoModel!
+  getUserSystemMessages(publicKey: String!): GetUserMessagesPayload!
+  getUsers(ids: [String!]!): [UserModel!]!
+  getVideoUploadTicket(contentType: String!, fileName: String!): VideoUploadTicket!
+  telegramInit: Boolean!
+  testInit: Boolean!
+}
+
+"""User roles in the system"""
+enum Role {
+  ADMIN
+  UNRECOGNIZED
+  USER
+}
+
+"""Data required to request a new one-time password (OTP)"""
+input SendOtpInput {
+  """User identifier where the code will be sent (email or phone)"""
+  identifier: String!
+
+  """Method of delivery for the OTP"""
+  type: AuthType!
+}
+
+"""Result of the OTP request"""
+type SendOtpPayload {
+  """Indicates if the OTP was successfully sent"""
+  ok: Boolean!
+}
+
+"""Cleaned Status from Proto"""
+enum Status {
+  FAILED
+  PENDING
+  PROCESSING
+  READY
+}
+
+type Subscription {
+  securityNotification: LoginNotificationPayload!
+}
+
+type SystemMessageModel {
+  authTag: String!
+  chatId: String!
+  content: String!
+  createdAt: DateTime!
+  id: ID!
+  initialVector: String!
+  isDeleted: Boolean!
+  isEdited: Boolean!
+  senderId: String!
+  updatedAt: DateTime!
+}
+
+"""Category type"""
+enum TargetType {
+  UNRECOGNIZED
+  VIDEO
+}
+
+type UpdateAvatarPayload {
+  """The new S3 key"""
+  key: String!
+
+  """The synchronized timestamp of the update"""
+  updatedAt: DateTime!
+}
+
+input UpdateCategoryInput {
+  """Список целевых типов контента"""
+  targets: [TargetType!]!
+
+  """Переводы названия и описания"""
+  translations: [CategoryTranslationInput!]!
+}
+
+input UpdateVideoInput {
+  access: Access
+  description: String
+  title: String
+}
+
+"""The `Upload` scalar type represents a file upload."""
+scalar Upload
+
+type UserModel {
+  avatar: String
+
+  """User last update date"""
+  createdAt: DateTime
+  displayName: String
+  id: ID!
+
+  """User creation date"""
+  updatedAt: DateTime
+  userName: String
+}
+
+"""Data required to verify the one-time password (OTP)"""
+input VerifyOtpInput {
+  """The 6-digit verification code received by the user"""
+  code: String!
+
+  """User identifier (email address or phone number)"""
+  identifier: String!
+
+  """The delivery method used for the OTP"""
+  type: AuthType!
+}
+
+type VerifyOtpPayload {
+  """JWT access token for authorized requests"""
+  accessToken: String!
+}
+
+type VideoCategoryModel {
+  id: ID!
+}
+
+type VideoModel {
+  access: Access!
+  categories: [VideoCategoryModel!]!
+  createdAt: DateTime!
+  description: String
+  durationSeconds: Float
+  id: ID!
+  ownerId: String!
+  path: String
+  slug: String!
+  status: Status!
+  thumbnailUrl: String
+  title: String!
+  updatedAt: DateTime!
+}
+
+type VideoUploadTicket {
+  """Ключ файла в хранилище"""
+  fileKey: String!
+
+  """URL для загрузки (S3 Presigned URL)"""
+  uploadUrl: String!
+  videoId: String!
+}
+
+type checkAvailabilityCategoryPayload {
+  """Response chech availability category"""
+  isAvailable: Boolean!
+}

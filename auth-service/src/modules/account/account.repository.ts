@@ -1,0 +1,28 @@
+import { Injectable } from "@nestjs/common";
+import type { Account } from "@prisma/generated/client";
+
+import { PrismaService } from "@/infrastructure/prisma/prisma.service";
+
+@Injectable()
+export class AccountRepository {
+  public constructor(private readonly prismaService: PrismaService) {}
+
+  public findById(id: string): Promise<Account | null> {
+    return this.prismaService.account.findUnique({
+      where: {
+        id,
+      },
+    });
+  }
+
+  public findByIds(ids: string[]): Promise<Account[] | null[]> {
+    const users = this.prismaService.account.findMany({
+      where: {
+        id: {
+          in: ids,
+        },
+      },
+    });
+    return users;
+  }
+}

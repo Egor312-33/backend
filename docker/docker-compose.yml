@@ -1,0 +1,218 @@
+version: "3.9"
+services:
+  db:
+    container_name: postgres
+    image: postgres:17
+    restart: always
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./pg_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - backend
+
+  redis:
+    container_name: redis
+    image: redis:latest
+    restart: always
+    ports:
+      - "6379:6379"
+    command: redis-server --requirepass ${REDIS_PASSWORD}
+    volumes:
+      - ./redis:/data
+    networks:
+      - backend
+  rabbitmq:
+    container_name: rabbitmq
+    image: rabbitmq:3-management
+    restart: always
+    mem_limit: 1g
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq
+    networks:
+      - backend
+  pgadmin:
+    container_name: pgadmin
+    image: dpage/pgadmin4:9.13
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+    restart: always
+    ports:
+      - "5050:80"
+    networks:
+      - backend
+    depends_on:
+      - db
+
+  redisinsight:
+    container_name: redisinsight
+    image: redislabs/redisinsight:latest
+    restart: always
+    ports:
+      - "8001:5540"
+    volumes:
+      - /data/redisinsight:/db
+    networks:
+      - backend
+    depends_on:
+      - redis
+  postgres-exporter:
+    container_name: postgres-exporter
+    image: prometheuscommunity/postgres-exporter
+    restart: always
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/postgres?sslmode=disable"
+    ports:
+      - 9187:9187
+    networks:
+      - backend
+    depends_on:
+      - db
+  redis-exporter:
+    container_name: redis-exporter
+    image: oliver006/redis_exporter
+    restart: always
+    command: -redis.addr=redis://${REDIS_USER}:${REDIS_PASSWORD}@redis:6379
+    ports:
+      - 9121:9121
+    networks:
+      - backend
+    depends_on:
+      - redis
+  rabbitmq-exporter:
+    container_name: rabbitmq-exporter
+    image: kbudde/rabbitmq-exporter
+    restart: always
+    environment:
+      RABBIT_URL: http://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:15672
+    ports:
+      - 9419:9419
+    networks:
+      - backend
+    depends_on:
+      - rabbitmq
+  node-exporter:
+    container_name: node-exporter
+    image: prom/node-exporter
+    restart: always
+    ports:
+      - 9100:9100
+    networks:
+      - backend
+  prometheus:
+    container_name: prometheus
+    image: prom/prometheus:latest
+    restart: always
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - 9090:9090
+    networks:
+      - backend
+
+  grafana:
+    container_name: grafana
+    image: grafana/grafana:10.2.3
+    restart: unless-stopped
+    ports:
+      - "3002:3000"
+    volumes:
+      - grafana:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - backend
+  jaeger:
+    container_name: jaeger
+    image: jaegertracing/all-in-one:1.47
+    restart: unless-stopped
+    ports:
+      - 16686:16686
+      - 4317:4317
+      - 4318:4318
+    networks:
+      - backend
+
+  loki:
+    image: grafana/loki:2.9.1
+    container_name: loki
+    restart: unless-stopped
+    volumes:
+      - ./loki-config.yml:/etc/loki/config.yaml
+      - ./loki-data:/loki
+      - ./loki-wal:/wal
+    command: -config.file=/etc/loki/config.yaml
+    ports:
+      - "3100:3100"
+    networks:
+      - backend
+
+  promtail:
+    image: grafana/promtail:2.9.1
+    container_name: promtail
+    volumes:
+      - ./promtail-config.yml:/etc/promtail/config.yml
+      - ../logs:/var/log/services
+    command: -config.file=/etc/promtail/config.yml
+    networks:
+      - backend
+
+  vault:
+    privileged: true
+    image: "hashicorp/vault:latest"
+    restart: unless-stopped
+    container_name: vault
+    ports:
+      - "8201:8201"
+      - "8200:8200"
+    environment:
+      VAULT_API_ADDR: "http://127.0.0.1:8200" # "https://vault.test.lan"
+      VAULT_ADDR: "http://127.0.0.1:8200"
+      # VAULT_CACERT: /vault/userconfig/tls/ca.crt
+    cap_add:
+      - IPC_LOCK
+    volumes:
+      - ./vault/audit:/vault/audit
+      - ./vault/config:/vault/config
+      - ./vault/data:/vault/data
+      # - /var/services/vault/file:/vault/file
+      - ./vault/logs:/vault/logs
+      # - /var/services/vault/userconfig:/vault/userconfig
+      # - /var/services/vault/plugins:/vault/plugins
+      # - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt
+    command: vault server -config=/vault/config/vault-config.hcl
+    networks:
+      - backend
+  trivy-server:
+    image: aquasec/trivy:0.69.3
+    container_name: trivy-server
+    command: server --listen 0.0.0.0:4954
+    ports:
+      - "4954:4954"
+    volumes:
+      - trivy-cache:/root/.cache/trivy
+    networks:
+      - backend
+volumes:
+  postgres:
+  redis:
+  rabbitmq:
+  grafana:
+  trivy-cache:
+
+networks:
+  backend:
+    external: true
+

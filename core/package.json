@@ -1,0 +1,23 @@
+{
+  "name": "@trash-streamers/core",
+  "version": "1.0.3",
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": {
+    "name": "Egor",
+    "email": "egor.eremeev.2018@bk.ru"
+  },
+  "license": "ISC",
+  "type": "module",
+  "description": "Проект по видео и статьям",
+  "peerDependencies": {
+    "prettier": "^3.0.0"
+  },
+  "dependencies": {
+    "@trivago/prettier-plugin-sort-imports": "^5.2.2"
+  },
+  "exports": {
+    "./prettier": "./src/prettier.config.mjs"
+  }
+}

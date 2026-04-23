@@ -1,0 +1,57 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "./generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model SystemChat {
+  id     String @id @default(uuid())
+  userId String @unique
+
+  chatKey SystemChatKey?
+
+  messages SystemMessage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("system_chats")
+}
+
+model SystemChatKey {
+  id     String     @id @default(uuid())
+  chatId String     @unique
+  chat   SystemChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  encryptedKey String @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("system_chat_keys")
+}
+
+model SystemMessage {
+  id     String     @id @default(uuid())
+  chatId String
+  chat   SystemChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  senderId String
+
+  content String @db.Text
+
+  authTag       String
+  initialVector String?
+
+  isEdited  Boolean @default(false)
+  isDeleted Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("system_messages")
+}

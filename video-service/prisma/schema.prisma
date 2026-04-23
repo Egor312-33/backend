@@ -1,0 +1,59 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "./generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Video {
+  id      String @id @default(nanoid())
+  ownerId String @map("owner_id")
+
+  title       String
+  description String?
+
+  access Access @default(BYLINK)
+  status Status @default(PENDING)
+
+  slug            String  @unique @map("slug")
+  thumbnailUrl    String? @map("thumbnail_url")
+  durationSeconds Int?    @map("duration_seconds")
+  path            String?
+
+  categories VideoCategory[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("videos")
+}
+
+model VideoCategory {
+  videoId    String @map("video_id")
+  categoryId String @map("category_id")
+
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@id([videoId, categoryId])
+  @@map("video_categories")
+}
+
+enum Access {
+  PUBLIC
+  PRIVATE
+  BYLINK
+
+  @@map("accesses")
+}
+
+enum Status {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+
+  @@map("status")
+}
