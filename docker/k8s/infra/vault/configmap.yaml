@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vault-config
+  namespace: microservices
+data:
+  vault-config.hcl: |
+    disable_cache        = true
+    disable_mlock        = true
+    ui                   = true
+    max_lease_ttl        = "2h"
+    default_lease_ttl    = "20m"
+    raw_storage_endpoint = "true"
+    disable_printable_check = "true"
+
+    cluster_addr = "http://vault.microservices.svc.cluster.local:8201"
+    api_addr     = "http://vault.microservices.svc.cluster.local:8200"
+
+    listener "tcp" {
+      address                  = "0.0.0.0:8200"
+      tls_disable              = true
+      tls_disable_client_certs = "true"
+    }
+
+    storage "raft" {
+      node_id = "vault-1"
+      path    = "/vault/data"
+    }

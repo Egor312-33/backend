@@ -3,7 +3,6 @@ import type { ApolloDriverConfig } from '@nestjs/apollo';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Context } from 'graphql-ws';
-import { join } from 'path';
 
 export function getGraphQLConfig(
     configService: ConfigService,
@@ -19,7 +18,7 @@ export function getGraphQLConfig(
             }),
         ],
         path: configService.getOrThrow<string>('GRAPHQL_PREFIX'),
-        autoSchemaFile: join(process.cwd(), 'src/core/graphql/schema.gql'),
+        autoSchemaFile: true, //join(process.cwd(), 'src/core/graphql/schema.gql'),
         sortSchema: true,
         introspection: true,
         installSubscriptionHandlers: true,

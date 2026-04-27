@@ -10,7 +10,7 @@ import * as path from 'path'
 
 EventEmitter.defaultMaxListeners = 20;
 
-dotenv.config({ path: path.resolve(process.cwd(), '.env.development.local') });
+dotenv.config({ path: path.resolve(process.cwd(), '.env.production.local') });
 
 const traceExporter = new OTLPTraceExporter({
     url: process.env.TRACING_URL

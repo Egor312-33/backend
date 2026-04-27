@@ -17,14 +17,26 @@ spec:
               app: gateway-service
       ports:
         - protocol: TCP
-          port: 9101
+          port: 50051 
+        - protocol: TCP
+          port: 9101   
   egress:
     - to:
         - ipBlock:
-            cidr: 192.168.49.1/32
+            cidr: 192.168.65.254/32  
       ports:
         - protocol: TCP
-          port: 5432
+          port: 5433
+        - protocol: TCP
+          port: 6379
+        - protocol: TCP
+          port: 5672
+    - to:
+        - ipBlock:
+            cidr: 192.168.49.1/32  
+      ports:
+        - protocol: TCP
+          port: 5433
         - protocol: TCP
           port: 6379
         - protocol: TCP

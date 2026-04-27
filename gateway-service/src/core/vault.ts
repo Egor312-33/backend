@@ -1,4 +1,4 @@
-// gateway/src/vault.ts
+import * as fs from "fs";
 import vault from "node-vault";
 
 let client: any = null;
@@ -11,9 +11,14 @@ async function getVaultClient() {
         endpoint: process.env.VAULT_ADDR,
     });
 
-    const login = await v.approleLogin({
-        role_id: process.env.VAULT_ROLE_ID,
-        secret_id: process.env.VAULT_SECRET_ID,
+    const jwt = fs.readFileSync(
+        "/var/run/secrets/kubernetes.io/serviceaccount/token",
+        "utf8"
+    );
+
+    const login = await v.write("auth/kubernetes/login", {
+        role: "gateway-service",
+        jwt: jwt,
     });
 
     v.token = login.auth.client_token;
