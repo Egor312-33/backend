@@ -1,0 +1,32 @@
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-image-signature
+spec:
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ['']
+        apiVersions: ['v1']
+        operations: ['CREATE', 'UPDATE']
+        resources: ['pods']
+  matchImageReferences:
+    - glob: "docker.io/egor31233/*"
+  attestors:
+    - name: cosign
+      cosign:
+        key:
+          data: |-
+            -----BEGIN PUBLIC KEY-----
+            MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEyGp5De6IksIf69ZJ7B2nucx0Z6Ek
+            U07Mfxpjga8Ew4d29utevUnV719VOiaSYeY0drXAQU/LhtcABo+Ql8WjhA==
+            -----END PUBLIC KEY-----
+        ctlog:
+          insecureIgnoreTlog: true
+          insecureIgnoreSCT: true
+          url: "https://rekor.sigstore.dev"
+        source:
+          PullSecrets:
+            - name: docker-hub-creds
+  validations:
+    - expression: "images.containers.map(image, verifyImageSignatures(image, [attestors.cosign])).all(e, e > 0)"
+      message: "Image signature verification failed"

@@ -21,3 +21,9 @@ docker/wazuh-docker/
 
 
 logs/
+cosign.key
+docker/pg_data/
+docker/vault/
+docker/vault-backup/
+gateway-service/blobs/
+docker/loki-wal/

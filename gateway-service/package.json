@@ -22,9 +22,6 @@
   "dependencies": {
     "@apollo/server": "^5.2.0",
     "@as-integrations/express5": "^1.1.2",
-    "@graphql-hive/gateway": "^2.3.0",
-    "@graphql-hive/nestjs": "^2.0.33",
-    "@graphql-mesh/transport-grpc": "^0.3.22",
     "@grpc/grpc-js": "^1.14.3",
     "@grpc/proto-loader": "^0.8.0",
     "@nestjs/apollo": "^13.2.4",
@@ -48,7 +45,6 @@
     "@willsoto/nestjs-prometheus": "^6.0.2",
     "amqp-connection-manager": "^5.0.0",
     "amqplib": "^0.10.9",
-    "apollo-server-express": "^3.13.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.3",
     "cookie-parser": "^1.4.7",
@@ -72,11 +68,9 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
     "@eslint/js": "^9.18.0",
-    "@graphql-mesh/compose-cli": "^1.5.9",
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.0.1",
-    "@omnigraph/grpc": "^0.2.12",
     "@swc/cli": "^0.6.0",
     "@swc/core": "^1.10.7",
     "@types/cookie-parser": "^1.4.10",
@@ -118,5 +112,11 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
+  },
+  "resolutions": {
+    "brace-expansion": "2.0.3",
+    "picomatch": "4.0.4",
+    "file-type": "21.3.2",
+    "uuid": "14.0.0"
   }
 }

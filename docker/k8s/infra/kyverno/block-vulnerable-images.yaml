@@ -1,0 +1,60 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: block-vulnerable-images
+  annotations:
+    policies.kyverno.io/title: Block Vulnerable Images
+    policies.kyverno.io/category: Security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Blocks pod creation when the container image has HIGH or CRITICAL
+      vulnerabilities according to Trivy Operator VulnerabilityReports.
+      Each container image is checked individually so that clean images
+      are allowed even if other images in the namespace have vulnerabilities.
+spec:
+  validationFailureAction: Enforce
+  background: false
+  rules:
+    - name: check-trivy-vulnerability-report
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - microservices
+      preconditions:
+        all:
+          - key: "{{ request.operation || 'CREATE' }}"
+            operator: AnyIn
+            value:
+              - CREATE
+              - UPDATE
+      context:
+        - name: allReports
+          apiCall:
+            urlPath: "/apis/aquasecurity.github.io/v1alpha1/namespaces/microservices/vulnerabilityreports"
+            jmesPath: "items[]"
+      validate:
+        message: >-
+          Pod contains a container image with HIGH or CRITICAL vulnerabilities
+          according to Trivy. Run: kubectl get vulnerabilityreports -n microservices -o wide
+        foreach:
+          - list: "request.object.spec.containers[]"
+            context:
+              - name: imageRef
+                variable:
+                  value: "{{ element.image }}"
+              - name: matchedReports
+                variable:
+                  jmesPath: "allReports[?contains('{{ imageRef }}', report.artifact.repository)]"
+            deny:
+              conditions:
+                any:
+                  - key: "{{ matchedReports[?report.summary.criticalCount > `0`] | length(@) }}"
+                    operator: GreaterThan
+                    value: "0"
+                  - key: "{{ matchedReports[?report.summary.highCount > `0`] | length(@) }}"
+                    operator: GreaterThan
+                    value: "0"

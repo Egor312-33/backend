@@ -24,7 +24,7 @@ spec:
         - name: regcred
       containers:
         - name: gateway-service
-          image: docker.io/egor31233/gateway-service:v1
+          image: docker.io/egor31233/gateway-service:v11
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

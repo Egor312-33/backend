@@ -13,20 +13,6 @@ spec:
   ingress:
     - ports:
         - protocol: TCP
-          port: 4000
-  egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app: auth-service
-      ports:
-        - protocol: TCP
-          port: 50051
-    - to:
-        - podSelector:
-            matchLabels:
-              app: vault
-      ports:
         - protocol: TCP
           port: 8200
     - to:
