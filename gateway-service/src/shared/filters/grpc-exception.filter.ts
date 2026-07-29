@@ -33,6 +33,8 @@ export class GrpcExceptionFilter implements ExceptionFilter {
     return new GraphQLError("Internal Server Error", {
       extensions: {
         httpStatus: HttpStatus.INTERNAL_SERVER_ERROR,
+        debug: exception?.message,
+        stack: exception?.stack,
       },
     });
   }

@@ -26,8 +26,10 @@ export class UsersRepository {
     return users;
   }
   public create(userId: string, userName: string, displayName: string): Promise<User> {
-    const user = this.prismaService.user.create({
-      data: {
+    const user = this.prismaService.user.upsert({
+      where: { id: userId },
+      update: {},
+      create: {
         id: userId,
         userName,
         displayName

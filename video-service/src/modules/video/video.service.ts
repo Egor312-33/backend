@@ -4,6 +4,8 @@ import { applyFieldMask, RpcStatus, toTimestamp } from '@trash-streamers/common'
 import type { VideoCreatedEvent, VideoEncodingFinishedEvent } from '@trash-streamers/contracts'
 import type {
 	ConfirmVideoUploadRequest,
+	FindAllFilterVideosRequest,
+	FindAllFilterVideosResponse,
 	GetAllVideosOwnerRequest,
 	GetPublicVideoBySlugRequest,
 	GetSettingVideoBySlugRequest,
@@ -22,7 +24,7 @@ export class VideoService {
 	public constructor(
 		private readonly videoRepository: VideoRepository,
 		private readonly messagingService: MessagingService
-	) { }
+	) {}
 
 	public async createInitialVideoRecord(data: VideoCreatedEvent) {
 		return this.videoRepository.createVideo(data)
@@ -157,5 +159,29 @@ export class VideoService {
 				}))
 			}
 		}
+	}
+	public async findAllFilterVideos(data: FindAllFilterVideosRequest): Promise<FindAllFilterVideosResponse> {
+		const { take, skip, searchTerm, selectMask } = data
+
+		const whereClause = searchTerm ? this.videoRepository.findBySearchTermFilter(searchTerm) : undefined
+
+		const videos = await this.videoRepository.findAllFilterVideos(take ?? 12, skip ?? 0, whereClause)
+
+		const result = videos.map(video => {
+			const fullVideo = {
+				...video,
+				updatedAt: toTimestamp(video.updatedAt) as any,
+				createdAt: toTimestamp(video.createdAt) as any,
+				access: video.access as Access,
+				status: video.status as Status,
+				categories: video.categories.map(cat => ({
+					id: cat.categoryId
+				}))
+			}
+
+			return applyFieldMask(fullVideo, selectMask.paths) as undefined as Video
+		})
+
+		return { videos: result }
 	}
 }

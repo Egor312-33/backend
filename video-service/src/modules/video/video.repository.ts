@@ -3,7 +3,7 @@ import { applyFieldMask } from '@trash-streamers/common'
 import type { VideoCreatedEvent, VideoEncodingFinishedEvent } from '@trash-streamers/contracts'
 import type { UpdateSettingsVideoRequest } from '@trash-streamers/contracts/dist/gen/ts/video'
 import { type Access, Status, type Video } from 'prisma/generated/client'
-import type { VideoGetPayload, VideoUpdateInput } from 'prisma/generated/models'
+import type { VideoGetPayload, VideoUpdateInput, VideoWhereInput } from 'prisma/generated/models'
 import { PrismaService } from 'src/infrastructure/prisma/prisma.service'
 
 type VideoWithCategories = VideoGetPayload<{
@@ -111,5 +111,47 @@ export class VideoRepository {
 				categories: true
 			}
 		})
+	}
+
+	public findBySearchTermFilter(searchTerm: string): VideoWhereInput {
+		return {
+			OR: [
+				{
+					title: {
+						contains: searchTerm,
+						mode: 'insensitive'
+					}
+				},
+				{
+					ownerId: {
+						contains: searchTerm,
+						mode: 'insensitive'
+					}
+				}
+			]
+		}
+	}
+
+	public async findAllFilterVideos(
+		take: number,
+		skip: number,
+		whereClause: VideoWhereInput
+	): Promise<VideoWithCategories[]> {
+		const videos = await this.prismaService.video.findMany({
+			take: take ?? 12,
+			skip: skip ?? 0,
+			where: {
+				status: Status.READY,
+				...whereClause
+			},
+			include: {
+				categories: true
+			},
+			orderBy: {
+				createdAt: 'desc'
+			}
+		})
+
+		return videos
 	}
 }

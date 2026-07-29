@@ -14,7 +14,7 @@ export class AuthResolver {
     private readonly authClient: AuthClientGrpc,
     private readonly configService: ConfigService,
     private readonly logger: PinoLogger,
-  ) { }
+  ) {}
   private get publicCookieOptions() {
     return {
       httpOnly: false,
@@ -30,15 +30,16 @@ export class AuthResolver {
       "Sends a one-time password (OTP) to the provided email or phone number.",
   })
   public async SendOtp(@Args("input") input: SendOtpInput) {
-
-    this.logger.error({
-      service: "gateway",
-      message: "method SendOtp error",
-
-    }, "Ошибка вызова метода sendOtp");
+    this.logger.error(
+      {
+        service: "gateway",
+        message: "method SendOtp error",
+      },
+      "Ошибка вызова метода sendOtp",
+    );
     // this.logger.error({
-    //  service: "gateway", 
-    //  message: "Database connection failed", 
+    //  service: "gateway",
+    //  message: "Database connection failed",
     // }, "Wazuh Test Alert Triggered");
     return this.authClient.call("sendOtp", input);
   }

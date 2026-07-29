@@ -11,17 +11,25 @@ async function getVaultClient() {
         endpoint: process.env.VAULT_ADDR,
     });
 
-    const jwt = fs.readFileSync(
-        "/var/run/secrets/kubernetes.io/serviceaccount/token",
-        "utf8"
-    );
+    const isKubernetes = fs.existsSync("/var/run/secrets/kubernetes.io/serviceaccount/token");
 
-    const login = await v.write("auth/kubernetes/login", {
-        role: "gateway-service",
-        jwt: jwt,
-    });
+    if (isKubernetes) {
+        const jwt = fs.readFileSync(
+            "/var/run/secrets/kubernetes.io/serviceaccount/token",
+            "utf8"
+        );
+        const login = await v.write("auth/kubernetes/login", {
+            role: "gateway-service",
+            jwt: jwt,
+        });
+        v.token = login.auth.client_token;
+    } else {
+        if (!process.env.VAULT_TOKEN) {
+            throw new Error("VAULT_TOKEN must be set for local development");
+        }
+        v.token = process.env.VAULT_TOKEN;
+    }
 
-    v.token = login.auth.client_token;
     client = v;
     return client;
 }

@@ -31,7 +31,7 @@ async function bootstrap() {
 
   app.use(cookieParser(config.getOrThrow("COOKIES_SECRET")));
   app.enableCors({
-    origin: config.getOrThrow<string>("HTTP_CORS").split("."),
+    origin: config.getOrThrow<string>("HTTP_CORS").split(","),
     credentials: true,
   });
   app.useGlobalFilters(new GrpcExceptionFilter());

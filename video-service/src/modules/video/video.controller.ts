@@ -4,6 +4,8 @@ import type { VideoCreatedEvent, VideoEncodingFinishedEvent } from '@trash-strea
 import type {
 	ConfirmVideoUploadRequest,
 	ConfirmVideoUploadResponse,
+	FindAllFilterVideosRequest,
+	FindAllFilterVideosResponse,
 	GetAllVideosOwnerRequest,
 	GetAllVideosOwnerResponse,
 	GetPublicVideoBySlugRequest,
@@ -82,5 +84,10 @@ export class VideoController {
 	@GrpcMethod('VideoService', 'updateSettingsVideo')
 	public async updateSettingsVideo(data: UpdateSettingsVideoRequest): Promise<UpdateSettingsVideoResponse> {
 		return await this.videoService.updateSettingsVideo(data)
+	}
+
+	@GrpcMethod('VideoService', 'findAllFilterVideos')
+	public async findAllFilterVideos(data: FindAllFilterVideosRequest): Promise<FindAllFilterVideosResponse> {
+		return await this.videoService.findAllFilterVideos(data)
 	}
 }

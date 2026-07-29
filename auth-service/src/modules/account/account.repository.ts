@@ -15,7 +15,7 @@ export class AccountRepository {
     });
   }
 
-  public findByIds(ids: string[]): Promise<Account[] | null[]> {
+  public findByIds(ids: string[]): Promise<Account[]> {
     const users = this.prismaService.account.findMany({
       where: {
         id: {

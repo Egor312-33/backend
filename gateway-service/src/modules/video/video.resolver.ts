@@ -1,7 +1,11 @@
 import { Args, Info, Mutation, Query, Resolver } from "@nestjs/graphql";
 import { VideoClientGrpc } from "./video.grpc";
 import { Authorized, Protected } from "src/shared/decorators";
-import { ConfirmVideoUploadInput, ConfirmVideoUploadPayload } from "./inputs";
+import {
+  ConfirmVideoUploadInput,
+  ConfirmVideoUploadPayload,
+  FindAllFilterVideosInput,
+} from "./inputs";
 import type { UserModel } from "../users/models/user.model";
 import { VideoModel } from "./models/video.model";
 import { generateFieldMask, timestampToDate } from "@trash-streamers/common";
@@ -121,5 +125,28 @@ export class VideoResolver {
       createdAt: timestampToDate(response.video!.createdAt),
       updatedAt: timestampToDate(response.video!.updatedAt),
     };
+  }
+
+  @Query(() => [VideoModel], { name: "findAllFilterVideos" })
+  public async findAllFilterVideos(
+    @Args("input") input: FindAllFilterVideosInput,
+    @Info() info: GraphQLResolveInfo,
+  ) {
+    const selectFields = getTopLevelFields(info);
+
+    const response = await this.videoClient.call("findAllFilterVideos", {
+      take: input.take,
+      skip: input.skip,
+      searchTerm: input.searchTerm,
+      selectMask: {
+        paths: selectFields,
+      },
+    });
+
+    return response.videos.map((video) => ({
+      ...video,
+      createdAt: timestampToDate(video.createdAt),
+      updatedAt: timestampToDate(video.updatedAt),
+    }));
   }
 }

@@ -20,14 +20,14 @@
     "test:e2e": "jest --config ./test/jest-e2e.json"
   },
   "dependencies": {
-    "@grpc/grpc-js": "^1.14.3",
-    "@grpc/proto-loader": "^0.8.0",
+    "@grpc/grpc-js": "1.14.4",
+    "@grpc/proto-loader": "0.8.1",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.1",
     "@nestjs/jwt": "^11.0.2",
     "@nestjs/mapped-types": "*",
-    "@nestjs/microservices": "^11.1.12",
+    "@nestjs/microservices": "11.1.28",
     "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-express": "^11.0.1",
     "@opentelemetry/auto-instrumentations-node": "^0.73.0",
@@ -38,7 +38,7 @@
     "@prisma/adapter-pg": "^7.2.0",
     "@prisma/client": "^7.2.0",
     "@trash-streamers/common": "^1.2.13",
-    "@trash-streamers/contracts": "^1.1.95",
+    "@trash-streamers/contracts": "^1.1.98",
     "@willsoto/nestjs-prometheus": "^6.0.2",
     "amqp-connection-manager": "^5.0.0",
     "amqplib": "^0.10.9",
@@ -101,10 +101,10 @@
     "testEnvironment": "node"
   },
   "resolutions": {
-    "protobufjs": "7.5.5",
+    "protobufjs": "8.7.1",
     "lodash": "4.18.0",
     "path-to-regexp": "8.4.0",
     "picomatch": "4.0.4",
-    "@nestjs/microservices": "11.1.19"
+    "@nestjs/microservices": "11.1.28"
   }
 }

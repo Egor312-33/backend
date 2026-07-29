@@ -13,7 +13,8 @@ import { UsersModule } from "src/modules/users/users.module";
 import { VideoModule } from "src/modules/video/video.module";
 import { ObservabilityModule } from "src/observability/observability.module";
 import { getGraphQLConfig } from "./config/graphql.config";
-import { RmqModule } from './rmq/rmq.module';
+import { RmqModule } from "./rmq/rmq.module";
+import { DateScalar } from "src/shared/scalars/date.scalar";
 
 @Module({
   imports: [
@@ -36,20 +37,20 @@ import { RmqModule } from './rmq/rmq.module';
       pinoHttp: {
         level: process.env.LOG_LEVEL,
         transport: {
-          target: 'pino/file',
+          target: "pino/file",
           options: {
-            destination: '/var/log/services/gateway/gateway.log',
-            frequency: 'daily',
+            destination: "/var/log/services/gateway/gateway.log",
+            frequency: "daily",
             mkdir: true,
-            limit: { count: 1 }
-          }
+            limit: { count: 1 },
+          },
         },
-        messageKey: 'msg',
+        messageKey: "msg",
         customProps: (req) => ({
-          service: 'gateway-service',
-          srcip: req.headers['x-forwarded-for'] || req.socket?.remoteAddress
-        })
-      }
+          service: "gateway-service",
+          srcip: req.headers["x-forwarded-for"] || req.socket?.remoteAddress,
+        }),
+      },
     }),
     ObservabilityModule,
     AuthModule,
@@ -61,5 +62,6 @@ import { RmqModule } from './rmq/rmq.module';
     RmqModule,
     SystemChatsModule,
   ],
+  providers: [DateScalar],
 })
-export class AppModule { }
+export class AppModule {}

@@ -1,0 +1,71 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: var(--font-body, inherit);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.headerIcon {
+  color: var(--theme-elevation-800);
+}
+
+.headerTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--theme-elevation-800);
+}
+
+.headerSlug {
+  font-size: 12px;
+  color: var(--theme-elevation-400);
+}
+
+.searchWrap {
+  position: relative;
+}
+
+.searchIcon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--theme-elevation-400);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 8px 12px 8px 36px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--theme-elevation-800);
+  background: var(--theme-input-bg, var(--theme-elevation-0));
+  border: 1px solid var(--theme-border-color);
+  border-radius: var(--style-radius-s, 3px);
+  outline: 0;
+  transition:
+    border-color 100ms cubic-bezier(0, 0.2, 0.2, 1),
+    box-shadow 100ms cubic-bezier(0, 0.2, 0.2, 1);
+
+  &::placeholder {
+    color: var(--theme-elevation-400);
+  }
+
+  &:hover {
+    border-color: var(--theme-elevation-250);
+  }
+
+  &:focus {
+    border-color: var(--theme-elevation-400);
+  }
+}
