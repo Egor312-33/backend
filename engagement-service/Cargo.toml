@@ -4,3 +4,33 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+axum = "0.8.9"
+tokio = { version = "1.53.1", features = ["full"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.151"
+
+# gRPC
+contracts = { package = "trash-streamers-contracts", version = "1.2.10", registry = "kellnr" }
+tonic = "0.14"
+prost = "0.14"
+
+# БД
+sqlx = { version = "0.8", default-features = false, features = [
+    "runtime-tokio",
+    "tls-rustls",
+    "postgres",
+    "macros",
+    "migrate",
+] }
+
+# RabbitMQ
+lapin = { version = "2.5", default-features = false, features = ["rustls"] }
+futures-util = "0.3.31"
+
+# Наблюдаемость и ошибки
+tracing = "0.1.41"
+tracing-subscriber = { version = "0.3.20", features = ["env-filter", "fmt"] }
+thiserror = "2.0.17"
+
+# Конфигурация
+dotenvy = "0.15.7"

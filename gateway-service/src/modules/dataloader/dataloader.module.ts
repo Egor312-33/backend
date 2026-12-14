@@ -1,11 +1,11 @@
 import { Module } from "@nestjs/common";
-import { UserDataLoader } from "./user.dataloader";
 import { GrpcModule } from "@trash-streamers/common";
 import { UsersClientGrpc } from "../users/users.grpc";
+import { LoadersService } from "./loaders.service";
 
 @Module({
   imports: [GrpcModule.register(["USERS_PACKAGE"])],
-  providers: [UserDataLoader, UsersClientGrpc],
-  exports: [UserDataLoader],
+  providers: [LoadersService, UsersClientGrpc],
+  exports: [LoadersService],
 })
 export class DataLoaderModule {}

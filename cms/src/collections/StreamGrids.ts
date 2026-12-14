@@ -1,18 +1,4 @@
 import type { ArrayFieldValidation, CollectionConfig } from 'payload'
-
-const validateParticipants: ArrayFieldValidation = (value) => {
-  if (!value) return true
-
-  const streamerIds = (value as { streamer: number }[]).map((p) => p.streamer)
-  const uniqueIds = new Set(streamerIds)
-
-  if (uniqueIds.size !== streamerIds.length) {
-    return 'Один стример не может быть добавлен в сетку дважды'
-  }
-
-  return true
-}
-
 export const StreamGrids: CollectionConfig = {
   slug: 'stream-grids',
   admin: {
@@ -20,11 +6,9 @@ export const StreamGrids: CollectionConfig = {
     defaultColumns: ['title', 'type', 'dateStart', 'dateEnd'],
     group: 'Контент',
   },
-
   access: {
     read: ({ req: { user } }) => Boolean(user),
   },
-
   fields: [
     {
       name: 'title',
@@ -82,40 +66,10 @@ export const StreamGrids: CollectionConfig = {
     },
     {
       name: 'participants',
-      type: 'array',
-      labels: {
-        singular: 'Участник сетки',
-        plural: 'Участники сетки',
-      },
-      admin: {
-        description:
-          'Стримеры, состоящие в этой сетке. Если стример не в списке — сетка НЕ покажется у него на странице.',
-      },
-      validate: validateParticipants,
-      fields: [
-        {
-          name: 'streamer',
-          type: 'relationship',
-          relationTo: 'streamers',
-          required: true,
-        },
-        {
-          name: 'role',
-          type: 'select',
-          required: true,
-          defaultValue: 'participant',
-          options: [
-            { label: 'Организатор', value: 'organizer' },
-            { label: 'Главный стример', value: 'headliner' },
-            { label: 'Участник', value: 'participant' },
-            { label: 'Гость', value: 'guest' },
-          ],
-        },
-        {
-          name: 'note',
-          type: 'textarea',
-        },
-      ],
+      type: 'join',
+      collection: 'stream-grid-streamers',
+      on: 'streamGrid',
+      label: 'Участники сетки',
     },
   ],
 }

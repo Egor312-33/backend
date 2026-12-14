@@ -22,7 +22,6 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { VideoSelectorField as VideoSelectorField_c7101b440ae561a24715741b2a9a6987 } from 'components/payload/events/VideoSelectorField'
-import { default as default_70fdc9051bc72c074ae90d8752e4fac6 } from '../../../components/admin/VideoPickerField'
 import { QueryProvider as QueryProvider_51b3c6b9d1afc455dd8a2379d8b39a0e } from '../../../providers/QueryProvider'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -52,7 +51,6 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "components/payload/events/VideoSelectorField#VideoSelectorField": VideoSelectorField_c7101b440ae561a24715741b2a9a6987,
-  "/components/admin/VideoPickerField#default": default_70fdc9051bc72c074ae90d8752e4fac6,
   "/providers/QueryProvider#QueryProvider": QueryProvider_51b3c6b9d1afc455dd8a2379d8b39a0e,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

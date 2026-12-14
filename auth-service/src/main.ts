@@ -1,18 +1,18 @@
+import { ConfigService } from "@nestjs/config";
+import { NestFactory } from "@nestjs/core";
+import { AppModule } from "./app.module";
+import { createGrpcServer } from "./infrastructure/grpc/grpc.server";
+import "./observability/tracing";
+import "@trash-streamers/contracts/dist/gen/ts/account";
 
-import { ConfigService } from '@nestjs/config';
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
-import { createGrpcServer } from './infrastructure/grpc/grpc.server';
-import './observability/tracing';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  const config = app.get(ConfigService)
+  const config = app.get(ConfigService);
 
-  createGrpcServer(app, config)
+  createGrpcServer(app, config);
 
-  await app.startAllMicroservices()
-  await app.listen(9101)
-
+  await app.startAllMicroservices();
+  await app.listen(9101);
 }
 bootstrap();

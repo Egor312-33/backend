@@ -7,9 +7,7 @@ import {
   type GetAccountsRequest,
   type GetAccountsResponse,
 } from "@trash-streamers/contracts/dist/gen/ts/account";
-import { GrpcDateInterceptor } from "@/shared/interceptors/grpc-date.interceptor";
 
-@UseInterceptors(GrpcDateInterceptor)
 @Controller()
 export class AccountController {
   constructor(private readonly accountService: AccountService) {}

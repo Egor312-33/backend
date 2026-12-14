@@ -70,6 +70,7 @@ export interface Config {
     users: User;
     media: Media;
     streamers: Streamer;
+    'streamer-nicknames': StreamerNickname;
     events: Event;
     squads: Squad;
     epochs: Epoch;
@@ -77,6 +78,14 @@ export interface Config {
     'stream-grids': StreamGrid;
     'squad-members': SquadMember;
     'epoch-participants': EpochParticipant;
+    'photo-albums': PhotoAlbum;
+    photos: Photo;
+    'stream-grid-streamers': StreamGridStreamer;
+    'event-streamers': EventStreamer;
+    'photo-streamers': PhotoStreamer;
+    'photo-squads': PhotoSquad;
+    'photo-epochs': PhotoEpoch;
+    'photo-album-photos': PhotoAlbumPhoto;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,8 +93,14 @@ export interface Config {
   };
   collectionsJoins: {
     streamers: {
+      nicknames: 'streamer-nicknames';
       squads: 'squad-members';
       epochs: 'epoch-participants';
+      photos: 'photo-streamers';
+      events: 'event-streamers';
+    };
+    events: {
+      streamers: 'event-streamers';
     };
     squads: {
       members: 'squad-members';
@@ -97,12 +112,17 @@ export interface Config {
     };
     'stream-grids': {
       events: 'events';
+      participants: 'stream-grid-streamers';
+    };
+    'photo-albums': {
+      photos: 'photo-album-photos';
     };
   };
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     streamers: StreamersSelect<false> | StreamersSelect<true>;
+    'streamer-nicknames': StreamerNicknamesSelect<false> | StreamerNicknamesSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
     squads: SquadsSelect<false> | SquadsSelect<true>;
     epochs: EpochsSelect<false> | EpochsSelect<true>;
@@ -110,6 +130,14 @@ export interface Config {
     'stream-grids': StreamGridsSelect<false> | StreamGridsSelect<true>;
     'squad-members': SquadMembersSelect<false> | SquadMembersSelect<true>;
     'epoch-participants': EpochParticipantsSelect<false> | EpochParticipantsSelect<true>;
+    'photo-albums': PhotoAlbumsSelect<false> | PhotoAlbumsSelect<true>;
+    photos: PhotosSelect<false> | PhotosSelect<true>;
+    'stream-grid-streamers': StreamGridStreamersSelect<false> | StreamGridStreamersSelect<true>;
+    'event-streamers': EventStreamersSelect<false> | EventStreamersSelect<true>;
+    'photo-streamers': PhotoStreamersSelect<false> | PhotoStreamersSelect<true>;
+    'photo-squads': PhotoSquadsSelect<false> | PhotoSquadsSelect<true>;
+    'photo-epochs': PhotoEpochsSelect<false> | PhotoEpochsSelect<true>;
+    'photo-album-photos': PhotoAlbumPhotosSelect<false> | PhotoAlbumPhotosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -205,12 +233,6 @@ export interface Streamer {
   name: string;
   slug: string;
   realName?: string | null;
-  nicknames?:
-    | {
-        nickname: string;
-        id?: string | null;
-      }[]
-    | null;
   biography?: {
     root: {
       type: string;
@@ -228,34 +250,14 @@ export interface Streamer {
   } | null;
   avatar?: (number | null) | Media;
   /**
-   * Картинка-постер для шапки. Желательно соотношение ~21:9 или 16:9, минимальный размер 1600×720. Будет обрезана и скруглена.
+   * Картинка-постер для шапки. Желательно ~21:9 или 16:9, минимальный размер 1600×720. Будет обрезана и скруглена.
    */
   banner?: (number | null) | Media;
-  blocks?:
-    | (
-        | {
-            title?: string | null;
-            subtitle?: string | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'hero';
-          }
-        | {
-            url?: string | null;
-            caption?: string | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'youtubeEmbed';
-          }
-        | {
-            text?: string | null;
-            author?: string | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'quote';
-          }
-      )[]
-    | null;
+  nicknames?: {
+    docs?: (number | StreamerNickname)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   squads?: {
     docs?: (number | SquadMember)[];
     hasNextPage?: boolean;
@@ -266,6 +268,27 @@ export interface Streamer {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
+  photos?: {
+    docs?: (number | PhotoStreamer)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  events?: {
+    docs?: (number | EventStreamer)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "streamer-nicknames".
+ */
+export interface StreamerNickname {
+  id: number;
+  streamer: number | Streamer;
+  nickname: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -277,9 +300,9 @@ export interface SquadMember {
   id: number;
   streamer: number | Streamer;
   squad: number | Squad;
-  role?: ('leader' | 'core' | 'secondary' | 'ex-member') | null;
-  joinDate?: string | null;
-  leaveDate?: string | null;
+  role: 'leader' | 'core' | 'secondary' | 'ex-member';
+  joinedAt?: string | null;
+  leftAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -291,7 +314,7 @@ export interface Squad {
   id: number;
   name: string;
   slug: string;
-  logo: number | Media;
+  logo?: (number | null) | Media;
   /**
    * Баннер сквада. Рекомендуется соотношение 21:9 или 16:9.
    */
@@ -379,84 +402,28 @@ export interface Event {
   title: string;
   date: string;
   /**
-   * Картинка сверху карточки события. Без неё — цветной плейсхолдер с иконкой типа.
+   * Картинка сверху карточки события. Без неё используется плейсхолдер.
    */
-  coverImage?: (number | null) | Media;
+  cover?: (number | null) | Media;
   /**
-   * 1-2 предложения: что случилось, почему это важно. Показывается в карточке таймлайна как превью.
+   * 1–2 предложения для превью события на таймлайне.
    */
   description?: string | null;
   type: 'stream' | 'trip' | 'tournament' | 'collab' | 'announcement';
   epoch: number | Epoch;
   /**
-   * Оставь пустым если это одиночный стрим
+   * Сетка, к которой относится событие. Оставь пустым для одиночного события.
    */
   grid?: (number | null) | StreamGrid;
+  streamers?: {
+    docs?: (number | EventStreamer)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   /**
-   * Кто присутствовал на этом событии
-   */
-  streamersPresent?: (number | Streamer)[] | null;
-  /**
-   * Slug видео из video-service. Выбирается через поиск по findAllFilterVideos.
+   * Slug видео из video-service.
    */
   videoSlug?: string | null;
-  contentBlocks?:
-    | (
-        | {
-            url: string;
-            caption?: string | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'eventYoutube';
-          }
-        | {
-            text: string;
-            author?: string | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'eventQuote';
-          }
-        | {
-            title?: string | null;
-            htmlReport?: {
-              root: {
-                type: string;
-                children: {
-                  type: any;
-                  version: number;
-                  [k: string]: unknown;
-                }[];
-                direction: ('ltr' | 'rtl') | null;
-                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-                indent: number;
-                version: number;
-              };
-              [k: string]: unknown;
-            } | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'eventReport';
-          }
-        | {
-            /**
-             * Вставь slug вручную или выбери видео ниже — slug подставится автоматически
-             */
-            videoSlug: string;
-            /**
-             * Заполняется автоматически при выборе видео
-             */
-            videoId?: string | null;
-            /**
-             * Заполняется автоматически при выборе видео
-             */
-            videoTitle?: string | null;
-            caption?: string | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'eventSMC';
-          }
-      )[]
-    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -492,17 +459,35 @@ export interface StreamGrid {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
-  /**
-   * Стримеры, состоящие в этой сетке. Если стример не в списке — сетка НЕ покажется у него на странице.
-   */
-  participants?:
-    | {
-        streamer: number | Streamer;
-        role: 'organizer' | 'headliner' | 'participant' | 'guest';
-        note?: string | null;
-        id?: string | null;
-      }[]
-    | null;
+  participants?: {
+    docs?: (number | StreamGridStreamer)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stream-grid-streamers".
+ */
+export interface StreamGridStreamer {
+  id: number;
+  streamGrid: number | StreamGrid;
+  streamer: number | Streamer;
+  role: 'organizer' | 'headliner' | 'participant' | 'guest';
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "event-streamers".
+ */
+export interface EventStreamer {
+  id: number;
+  event: number | Event;
+  streamer: number | Streamer;
   updatedAt: string;
   createdAt: string;
 }
@@ -514,8 +499,32 @@ export interface EpochParticipant {
   id: number;
   epoch: number | Epoch;
   streamer: number | Streamer;
-  roleInEpoch: 'legend' | 'core-member' | 'secondary' | 'guest' | 'ex-member';
+  role: 'legend' | 'core-member' | 'secondary' | 'guest' | 'ex-member';
   styleStrategy?: ('inherit-epoch' | 'force-personal-style') | null;
+  joinedAt?: string | null;
+  leftAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photo-streamers".
+ */
+export interface PhotoStreamer {
+  id: number;
+  photo: string | Photo;
+  streamer: number | Streamer;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photos".
+ */
+export interface Photo {
+  id: string;
+  image: number | Media;
+  caption?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -546,6 +555,57 @@ export interface Review {
   streamerLink?: (number | null) | Streamer;
   epochLink?: (number | null) | Epoch;
   eventLink?: (number | null) | Event;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photo-albums".
+ */
+export interface PhotoAlbum {
+  id: number;
+  title: string;
+  description?: string | null;
+  cover?: (number | null) | Media;
+  photos?: {
+    docs?: (number | PhotoAlbumPhoto)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photo-album-photos".
+ */
+export interface PhotoAlbumPhoto {
+  id: number;
+  album: number | PhotoAlbum;
+  photo: string | Photo;
+  position: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photo-squads".
+ */
+export interface PhotoSquad {
+  id: number;
+  photo: string | Photo;
+  squad: number | Squad;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photo-epochs".
+ */
+export interface PhotoEpoch {
+  id: number;
+  photo: string | Photo;
+  epoch: number | Epoch;
   updatedAt: string;
   createdAt: string;
 }
@@ -586,6 +646,10 @@ export interface PayloadLockedDocument {
         value: number | Streamer;
       } | null)
     | ({
+        relationTo: 'streamer-nicknames';
+        value: number | StreamerNickname;
+      } | null)
+    | ({
         relationTo: 'events';
         value: number | Event;
       } | null)
@@ -612,6 +676,38 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'epoch-participants';
         value: number | EpochParticipant;
+      } | null)
+    | ({
+        relationTo: 'photo-albums';
+        value: number | PhotoAlbum;
+      } | null)
+    | ({
+        relationTo: 'photos';
+        value: string | Photo;
+      } | null)
+    | ({
+        relationTo: 'stream-grid-streamers';
+        value: number | StreamGridStreamer;
+      } | null)
+    | ({
+        relationTo: 'event-streamers';
+        value: number | EventStreamer;
+      } | null)
+    | ({
+        relationTo: 'photo-streamers';
+        value: number | PhotoStreamer;
+      } | null)
+    | ({
+        relationTo: 'photo-squads';
+        value: number | PhotoSquad;
+      } | null)
+    | ({
+        relationTo: 'photo-epochs';
+        value: number | PhotoEpoch;
+      } | null)
+    | ({
+        relationTo: 'photo-album-photos';
+        value: number | PhotoAlbumPhoto;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -706,45 +802,24 @@ export interface StreamersSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   realName?: T;
-  nicknames?:
-    | T
-    | {
-        nickname?: T;
-        id?: T;
-      };
   biography?: T;
   avatar?: T;
   banner?: T;
-  blocks?:
-    | T
-    | {
-        hero?:
-          | T
-          | {
-              title?: T;
-              subtitle?: T;
-              id?: T;
-              blockName?: T;
-            };
-        youtubeEmbed?:
-          | T
-          | {
-              url?: T;
-              caption?: T;
-              id?: T;
-              blockName?: T;
-            };
-        quote?:
-          | T
-          | {
-              text?: T;
-              author?: T;
-              id?: T;
-              blockName?: T;
-            };
-      };
+  nicknames?: T;
   squads?: T;
   epochs?: T;
+  photos?: T;
+  events?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "streamer-nicknames_select".
+ */
+export interface StreamerNicknamesSelect<T extends boolean = true> {
+  streamer?: T;
+  nickname?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -755,51 +830,13 @@ export interface StreamersSelect<T extends boolean = true> {
 export interface EventsSelect<T extends boolean = true> {
   title?: T;
   date?: T;
-  coverImage?: T;
+  cover?: T;
   description?: T;
   type?: T;
   epoch?: T;
   grid?: T;
-  streamersPresent?: T;
+  streamers?: T;
   videoSlug?: T;
-  contentBlocks?:
-    | T
-    | {
-        eventYoutube?:
-          | T
-          | {
-              url?: T;
-              caption?: T;
-              id?: T;
-              blockName?: T;
-            };
-        eventQuote?:
-          | T
-          | {
-              text?: T;
-              author?: T;
-              id?: T;
-              blockName?: T;
-            };
-        eventReport?:
-          | T
-          | {
-              title?: T;
-              htmlReport?: T;
-              id?: T;
-              blockName?: T;
-            };
-        eventSMC?:
-          | T
-          | {
-              videoSlug?: T;
-              videoId?: T;
-              videoTitle?: T;
-              caption?: T;
-              id?: T;
-              blockName?: T;
-            };
-      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -866,14 +903,7 @@ export interface StreamGridsSelect<T extends boolean = true> {
   dateEnd?: T;
   cover?: T;
   events?: T;
-  participants?:
-    | T
-    | {
-        streamer?: T;
-        role?: T;
-        note?: T;
-        id?: T;
-      };
+  participants?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -885,8 +915,8 @@ export interface SquadMembersSelect<T extends boolean = true> {
   streamer?: T;
   squad?: T;
   role?: T;
-  joinDate?: T;
-  leaveDate?: T;
+  joinedAt?: T;
+  leftAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -897,8 +927,96 @@ export interface SquadMembersSelect<T extends boolean = true> {
 export interface EpochParticipantsSelect<T extends boolean = true> {
   epoch?: T;
   streamer?: T;
-  roleInEpoch?: T;
+  role?: T;
   styleStrategy?: T;
+  joinedAt?: T;
+  leftAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photo-albums_select".
+ */
+export interface PhotoAlbumsSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  cover?: T;
+  photos?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photos_select".
+ */
+export interface PhotosSelect<T extends boolean = true> {
+  id?: T;
+  image?: T;
+  caption?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stream-grid-streamers_select".
+ */
+export interface StreamGridStreamersSelect<T extends boolean = true> {
+  streamGrid?: T;
+  streamer?: T;
+  role?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "event-streamers_select".
+ */
+export interface EventStreamersSelect<T extends boolean = true> {
+  event?: T;
+  streamer?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photo-streamers_select".
+ */
+export interface PhotoStreamersSelect<T extends boolean = true> {
+  photo?: T;
+  streamer?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photo-squads_select".
+ */
+export interface PhotoSquadsSelect<T extends boolean = true> {
+  photo?: T;
+  squad?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photo-epochs_select".
+ */
+export interface PhotoEpochsSelect<T extends boolean = true> {
+  photo?: T;
+  epoch?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photo-album-photos_select".
+ */
+export interface PhotoAlbumPhotosSelect<T extends boolean = true> {
+  album?: T;
+  photo?: T;
+  position?: T;
   updatedAt?: T;
   createdAt?: T;
 }

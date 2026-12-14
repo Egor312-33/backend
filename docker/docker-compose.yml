@@ -205,12 +205,28 @@ services:
       - trivy-cache:/root/.cache/trivy
     networks:
       - backend
+  kellnr:
+    image: ghcr.io/kellnr/kellnr:7.4.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      KELLNR_ORIGIN__HOSTNAME: localhost
+      KELLNR_ORIGIN__PORT: 8000
+      KELLNR_REGISTRY__AUTH_REQUIRED: "true"
+      KELLNR_SETUP__ADMIN_PWD: ${KELLNR_ADMIN_PWD}
+      KELLNR_SETUP__ADMIN_TOKEN: ${KELLNR_TOKEN}
+    volumes:
+      - kellnr_data:/var/lib/kellnr
+    networks:
+      - backend
 volumes:
   postgres:
   redis:
   rabbitmq:
   grafana:
   trivy-cache:
+  kellnr_data:
 
 networks:
   backend:

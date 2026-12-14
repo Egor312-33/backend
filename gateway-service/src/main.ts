@@ -5,7 +5,7 @@ import { MicroserviceOptions, Transport } from "@nestjs/microservices";
 import cookieParser from "cookie-parser";
 import { graphqlUploadExpress } from "graphql-upload-ts";
 import { AppModule } from "./core/app.module";
-import './observability/tracing';
+import "./observability/tracing";
 import { GrpcExceptionFilter } from "./shared/filters";
 
 async function bootstrap() {
@@ -14,20 +14,19 @@ async function bootstrap() {
   const config = app.get(ConfigService);
   const logger = new Logger();
 
-
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.RMQ,
     options: {
-      urls: [config.getOrThrow<string>('RMQ_URL')],
-      queue: config.getOrThrow<string>('RMQ_QUEUE'),
+      urls: [config.getOrThrow<string>("RMQ_URL")],
+      queue: config.getOrThrow<string>("RMQ_QUEUE"),
       queueOptions: {
-        durable: true
+        durable: true,
       },
       noAck: false,
       prefetchCount: 1,
-      persistent: true
-    }
-  })
+      persistent: true,
+    },
+  });
 
   app.use(cookieParser(config.getOrThrow("COOKIES_SECRET")));
   app.enableCors({

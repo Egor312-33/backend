@@ -16,11 +16,10 @@ import {
   varchar,
   timestamp,
   serial,
+  boolean,
   numeric,
-  text,
   jsonb,
   type AnyPgColumn,
-  boolean,
   pgEnum,
 } from '@payloadcms/db-postgres/drizzle/pg-core'
 import { sql, relations } from '@payloadcms/db-postgres/drizzle'
@@ -31,30 +30,10 @@ export const enum_events_type = pgEnum('enum_events_type', [
   'collab',
   'announcement',
 ])
-export const enum_events_event_ui_config_layout_template = pgEnum(
-  'enum_events_event_ui_config_layout_template',
-  ['retro-marathon', 'chaos-incident', 'clean-stream', 'brutal-alert'],
-)
-export const enum_events_event_ui_config_event_vibe = pgEnum(
-  'enum_events_event_ui_config_event_vibe',
-  ['normal', 'highlight', 'alert', 'muted'],
-)
-export const enum_epochs_accent_color = pgEnum('enum_epochs_accent_color', [
-  'default',
-  'legendary',
-  'neon',
-  'crimson',
-])
 export const enum_reviews_attached_to = pgEnum('enum_reviews_attached_to', [
   'to-streamer',
   'to-epoch',
   'to-event',
-])
-export const enum_stream_grids_participants_role = pgEnum('enum_stream_grids_participants_role', [
-  'organizer',
-  'headliner',
-  'participant',
-  'guest',
 ])
 export const enum_stream_grids_type = pgEnum('enum_stream_grids_type', [
   'marathon',
@@ -69,14 +48,23 @@ export const enum_squad_members_role = pgEnum('enum_squad_members_role', [
   'secondary',
   'ex-member',
 ])
-export const enum_epoch_participants_role_in_epoch = pgEnum(
-  'enum_epoch_participants_role_in_epoch',
-  ['legend', 'core-member', 'secondary', 'guest', 'ex-member'],
-)
+export const enum_epoch_participants_role = pgEnum('enum_epoch_participants_role', [
+  'legend',
+  'core-member',
+  'secondary',
+  'guest',
+  'ex-member',
+])
 export const enum_epoch_participants_style_strategy = pgEnum(
   'enum_epoch_participants_style_strategy',
   ['inherit-epoch', 'force-personal-style'],
 )
+export const enum_stream_grid_streamers_role = pgEnum('enum_stream_grid_streamers_role', [
+  'organizer',
+  'headliner',
+  'participant',
+  'guest',
+])
 
 export const users_sessions = pgTable(
   'users_sessions',
@@ -112,6 +100,9 @@ export const users = pgTable(
     createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
       .defaultNow()
       .notNull(),
+    enableAPIKey: boolean('enable_a_p_i_key'),
+    apiKey: varchar('api_key'),
+    apiKeyIndex: varchar('api_key_index'),
     email: varchar('email').notNull(),
     resetPasswordToken: varchar('reset_password_token'),
     resetPasswordExpiration: timestamp('reset_password_expiration', {
@@ -159,94 +150,6 @@ export const media = pgTable(
   ],
 )
 
-export const streamers_nicknames = pgTable(
-  'streamers_nicknames',
-  {
-    _order: integer('_order').notNull(),
-    _parentID: integer('_parent_id').notNull(),
-    id: varchar('id').primaryKey(),
-    nickname: varchar('nickname').notNull(),
-  },
-  (columns) => [
-    index('streamers_nicknames_order_idx').on(columns._order),
-    index('streamers_nicknames_parent_id_idx').on(columns._parentID),
-    foreignKey({
-      columns: [columns['_parentID']],
-      foreignColumns: [streamers.id],
-      name: 'streamers_nicknames_parent_id_fk',
-    }).onDelete('cascade'),
-  ],
-)
-
-export const streamers_blocks_hero = pgTable(
-  'streamers_blocks_hero',
-  {
-    _order: integer('_order').notNull(),
-    _parentID: integer('_parent_id').notNull(),
-    _path: text('_path').notNull(),
-    id: varchar('id').primaryKey(),
-    title: varchar('title'),
-    subtitle: varchar('subtitle'),
-    blockName: varchar('block_name'),
-  },
-  (columns) => [
-    index('streamers_blocks_hero_order_idx').on(columns._order),
-    index('streamers_blocks_hero_parent_id_idx').on(columns._parentID),
-    index('streamers_blocks_hero_path_idx').on(columns._path),
-    foreignKey({
-      columns: [columns['_parentID']],
-      foreignColumns: [streamers.id],
-      name: 'streamers_blocks_hero_parent_id_fk',
-    }).onDelete('cascade'),
-  ],
-)
-
-export const streamers_blocks_youtube_embed = pgTable(
-  'streamers_blocks_youtube_embed',
-  {
-    _order: integer('_order').notNull(),
-    _parentID: integer('_parent_id').notNull(),
-    _path: text('_path').notNull(),
-    id: varchar('id').primaryKey(),
-    url: varchar('url'),
-    caption: varchar('caption'),
-    blockName: varchar('block_name'),
-  },
-  (columns) => [
-    index('streamers_blocks_youtube_embed_order_idx').on(columns._order),
-    index('streamers_blocks_youtube_embed_parent_id_idx').on(columns._parentID),
-    index('streamers_blocks_youtube_embed_path_idx').on(columns._path),
-    foreignKey({
-      columns: [columns['_parentID']],
-      foreignColumns: [streamers.id],
-      name: 'streamers_blocks_youtube_embed_parent_id_fk',
-    }).onDelete('cascade'),
-  ],
-)
-
-export const streamers_blocks_quote = pgTable(
-  'streamers_blocks_quote',
-  {
-    _order: integer('_order').notNull(),
-    _parentID: integer('_parent_id').notNull(),
-    _path: text('_path').notNull(),
-    id: varchar('id').primaryKey(),
-    text: varchar('text'),
-    author: varchar('author'),
-    blockName: varchar('block_name'),
-  },
-  (columns) => [
-    index('streamers_blocks_quote_order_idx').on(columns._order),
-    index('streamers_blocks_quote_parent_id_idx').on(columns._parentID),
-    index('streamers_blocks_quote_path_idx').on(columns._path),
-    foreignKey({
-      columns: [columns['_parentID']],
-      foreignColumns: [streamers.id],
-      name: 'streamers_blocks_quote_parent_id_fk',
-    }).onDelete('cascade'),
-  ],
-)
-
 export const streamers = pgTable(
   'streamers',
   {
@@ -277,97 +180,27 @@ export const streamers = pgTable(
   ],
 )
 
-export const events_blocks_event_youtube = pgTable(
-  'events_blocks_event_youtube',
+export const streamer_nicknames = pgTable(
+  'streamer_nicknames',
   {
-    _order: integer('_order').notNull(),
-    _parentID: integer('_parent_id').notNull(),
-    _path: text('_path').notNull(),
-    id: varchar('id').primaryKey(),
-    url: varchar('url').notNull(),
-    caption: varchar('caption'),
-    blockName: varchar('block_name'),
+    id: serial('id').primaryKey(),
+    streamer: integer('streamer_id')
+      .notNull()
+      .references(() => streamers.id, {
+        onDelete: 'set null',
+      }),
+    nickname: varchar('nickname').notNull(),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
   },
   (columns) => [
-    index('events_blocks_event_youtube_order_idx').on(columns._order),
-    index('events_blocks_event_youtube_parent_id_idx').on(columns._parentID),
-    index('events_blocks_event_youtube_path_idx').on(columns._path),
-    foreignKey({
-      columns: [columns['_parentID']],
-      foreignColumns: [events.id],
-      name: 'events_blocks_event_youtube_parent_id_fk',
-    }).onDelete('cascade'),
-  ],
-)
-
-export const events_blocks_event_quote = pgTable(
-  'events_blocks_event_quote',
-  {
-    _order: integer('_order').notNull(),
-    _parentID: integer('_parent_id').notNull(),
-    _path: text('_path').notNull(),
-    id: varchar('id').primaryKey(),
-    text: varchar('text').notNull(),
-    author: varchar('author'),
-    blockName: varchar('block_name'),
-  },
-  (columns) => [
-    index('events_blocks_event_quote_order_idx').on(columns._order),
-    index('events_blocks_event_quote_parent_id_idx').on(columns._parentID),
-    index('events_blocks_event_quote_path_idx').on(columns._path),
-    foreignKey({
-      columns: [columns['_parentID']],
-      foreignColumns: [events.id],
-      name: 'events_blocks_event_quote_parent_id_fk',
-    }).onDelete('cascade'),
-  ],
-)
-
-export const events_blocks_event_report = pgTable(
-  'events_blocks_event_report',
-  {
-    _order: integer('_order').notNull(),
-    _parentID: integer('_parent_id').notNull(),
-    _path: text('_path').notNull(),
-    id: varchar('id').primaryKey(),
-    title: varchar('title'),
-    htmlReport: jsonb('html_report'),
-    blockName: varchar('block_name'),
-  },
-  (columns) => [
-    index('events_blocks_event_report_order_idx').on(columns._order),
-    index('events_blocks_event_report_parent_id_idx').on(columns._parentID),
-    index('events_blocks_event_report_path_idx').on(columns._path),
-    foreignKey({
-      columns: [columns['_parentID']],
-      foreignColumns: [events.id],
-      name: 'events_blocks_event_report_parent_id_fk',
-    }).onDelete('cascade'),
-  ],
-)
-
-export const events_blocks_event_s_m_c = pgTable(
-  'events_blocks_event_s_m_c',
-  {
-    _order: integer('_order').notNull(),
-    _parentID: integer('_parent_id').notNull(),
-    _path: text('_path').notNull(),
-    id: varchar('id').primaryKey(),
-    videoSlug: varchar('video_slug').notNull(),
-    videoId: varchar('video_id'),
-    videoTitle: varchar('video_title'),
-    caption: varchar('caption'),
-    blockName: varchar('block_name'),
-  },
-  (columns) => [
-    index('events_blocks_event_s_m_c_order_idx').on(columns._order),
-    index('events_blocks_event_s_m_c_parent_id_idx').on(columns._parentID),
-    index('events_blocks_event_s_m_c_path_idx').on(columns._path),
-    foreignKey({
-      columns: [columns['_parentID']],
-      foreignColumns: [events.id],
-      name: 'events_blocks_event_s_m_c_parent_id_fk',
-    }).onDelete('cascade'),
+    index('streamer_nicknames_streamer_idx').on(columns.streamer),
+    index('streamer_nicknames_updated_at_idx').on(columns.updatedAt),
+    index('streamer_nicknames_created_at_idx').on(columns.createdAt),
   ],
 )
 
@@ -377,6 +210,9 @@ export const events = pgTable(
     id: serial('id').primaryKey(),
     title: varchar('title').notNull(),
     date: timestamp('date', { mode: 'string', withTimezone: true, precision: 3 }).notNull(),
+    cover: integer('cover_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
     description: varchar('description'),
     type: enum_events_type('type').notNull().default('stream'),
     epoch: integer('epoch_id')
@@ -388,12 +224,6 @@ export const events = pgTable(
       onDelete: 'set null',
     }),
     videoSlug: varchar('video_slug'),
-    eventUiConfig_layoutTemplate: enum_events_event_ui_config_layout_template(
-      'event_ui_config_layout_template',
-    ).default('clean-stream'),
-    eventUiConfig_eventVibe: enum_events_event_ui_config_event_vibe(
-      'event_ui_config_event_vibe',
-    ).default('normal'),
     updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
       .defaultNow()
       .notNull(),
@@ -402,37 +232,11 @@ export const events = pgTable(
       .notNull(),
   },
   (columns) => [
+    index('events_cover_idx').on(columns.cover),
     index('events_epoch_idx').on(columns.epoch),
     index('events_grid_idx').on(columns.grid),
     index('events_updated_at_idx').on(columns.updatedAt),
     index('events_created_at_idx').on(columns.createdAt),
-  ],
-)
-
-export const events_rels = pgTable(
-  'events_rels',
-  {
-    id: serial('id').primaryKey(),
-    order: integer('order'),
-    parent: integer('parent_id').notNull(),
-    path: varchar('path').notNull(),
-    streamersID: integer('streamers_id'),
-  },
-  (columns) => [
-    index('events_rels_order_idx').on(columns.order),
-    index('events_rels_parent_idx').on(columns.parent),
-    index('events_rels_path_idx').on(columns.path),
-    index('events_rels_streamers_id_idx').on(columns.streamersID),
-    foreignKey({
-      columns: [columns['parent']],
-      foreignColumns: [events.id],
-      name: 'events_rels_parent_fk',
-    }).onDelete('cascade'),
-    foreignKey({
-      columns: [columns['streamersID']],
-      foreignColumns: [streamers.id],
-      name: 'events_rels_streamers_fk',
-    }).onDelete('cascade'),
   ],
 )
 
@@ -442,11 +246,9 @@ export const squads = pgTable(
     id: serial('id').primaryKey(),
     name: varchar('name').notNull(),
     slug: varchar('slug').notNull(),
-    logo: integer('logo_id')
-      .notNull()
-      .references(() => media.id, {
-        onDelete: 'set null',
-      }),
+    logo: integer('logo_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
     banner: integer('banner_id').references(() => media.id, {
       onDelete: 'set null',
     }),
@@ -478,7 +280,6 @@ export const epochs = pgTable(
     coverImage: integer('cover_image_id').references(() => media.id, {
       onDelete: 'set null',
     }),
-    accentColor: enum_epochs_accent_color('accent_color').notNull().default('default'),
     highlightEvent: integer('highlight_event_id').references((): AnyPgColumn => events.id, {
       onDelete: 'set null',
     }),
@@ -544,32 +345,6 @@ export const reviews = pgTable(
   ],
 )
 
-export const stream_grids_participants = pgTable(
-  'stream_grids_participants',
-  {
-    _order: integer('_order').notNull(),
-    _parentID: integer('_parent_id').notNull(),
-    id: varchar('id').primaryKey(),
-    streamer: integer('streamer_id')
-      .notNull()
-      .references(() => streamers.id, {
-        onDelete: 'set null',
-      }),
-    role: enum_stream_grids_participants_role('role').notNull().default('participant'),
-    note: varchar('note'),
-  },
-  (columns) => [
-    index('stream_grids_participants_order_idx').on(columns._order),
-    index('stream_grids_participants_parent_id_idx').on(columns._parentID),
-    index('stream_grids_participants_streamer_idx').on(columns.streamer),
-    foreignKey({
-      columns: [columns['_parentID']],
-      foreignColumns: [stream_grids.id],
-      name: 'stream_grids_participants_parent_id_fk',
-    }).onDelete('cascade'),
-  ],
-)
-
 export const stream_grids = pgTable(
   'stream_grids',
   {
@@ -612,9 +387,9 @@ export const squad_members = pgTable(
       .references(() => squads.id, {
         onDelete: 'set null',
       }),
-    role: enum_squad_members_role('role'),
-    joinDate: timestamp('join_date', { mode: 'string', withTimezone: true, precision: 3 }),
-    leaveDate: timestamp('leave_date', { mode: 'string', withTimezone: true, precision: 3 }),
+    role: enum_squad_members_role('role').notNull().default('core'),
+    joinedAt: timestamp('joined_at', { mode: 'string', withTimezone: true, precision: 3 }),
+    leftAt: timestamp('left_at', { mode: 'string', withTimezone: true, precision: 3 }),
     updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
       .defaultNow()
       .notNull(),
@@ -644,9 +419,11 @@ export const epoch_participants = pgTable(
       .references(() => streamers.id, {
         onDelete: 'set null',
       }),
-    roleInEpoch: enum_epoch_participants_role_in_epoch('role_in_epoch').notNull(),
+    role: enum_epoch_participants_role('role').notNull(),
     styleStrategy:
       enum_epoch_participants_style_strategy('style_strategy').default('inherit-epoch'),
+    joinedAt: timestamp('joined_at', { mode: 'string', withTimezone: true, precision: 3 }),
+    leftAt: timestamp('left_at', { mode: 'string', withTimezone: true, precision: 3 }),
     updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
       .defaultNow()
       .notNull(),
@@ -659,6 +436,230 @@ export const epoch_participants = pgTable(
     index('epoch_participants_streamer_idx').on(columns.streamer),
     index('epoch_participants_updated_at_idx').on(columns.updatedAt),
     index('epoch_participants_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const photo_albums = pgTable(
+  'photo_albums',
+  {
+    id: serial('id').primaryKey(),
+    title: varchar('title').notNull(),
+    description: varchar('description'),
+    cover: integer('cover_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('photo_albums_cover_idx').on(columns.cover),
+    index('photo_albums_updated_at_idx').on(columns.updatedAt),
+    index('photo_albums_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const photos = pgTable(
+  'photos',
+  {
+    id: varchar('id').primaryKey(),
+    image: integer('image_id')
+      .notNull()
+      .references(() => media.id, {
+        onDelete: 'set null',
+      }),
+    caption: varchar('caption'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('photos_image_idx').on(columns.image),
+    index('photos_updated_at_idx').on(columns.updatedAt),
+    index('photos_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const stream_grid_streamers = pgTable(
+  'stream_grid_streamers',
+  {
+    id: serial('id').primaryKey(),
+    streamGrid: integer('stream_grid_id')
+      .notNull()
+      .references(() => stream_grids.id, {
+        onDelete: 'set null',
+      }),
+    streamer: integer('streamer_id')
+      .notNull()
+      .references(() => streamers.id, {
+        onDelete: 'set null',
+      }),
+    role: enum_stream_grid_streamers_role('role').notNull().default('participant'),
+    note: varchar('note'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('stream_grid_streamers_stream_grid_idx').on(columns.streamGrid),
+    index('stream_grid_streamers_streamer_idx').on(columns.streamer),
+    index('stream_grid_streamers_updated_at_idx').on(columns.updatedAt),
+    index('stream_grid_streamers_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const event_streamers = pgTable(
+  'event_streamers',
+  {
+    id: serial('id').primaryKey(),
+    event: integer('event_id')
+      .notNull()
+      .references(() => events.id, {
+        onDelete: 'set null',
+      }),
+    streamer: integer('streamer_id')
+      .notNull()
+      .references(() => streamers.id, {
+        onDelete: 'set null',
+      }),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('event_streamers_event_idx').on(columns.event),
+    index('event_streamers_streamer_idx').on(columns.streamer),
+    index('event_streamers_updated_at_idx').on(columns.updatedAt),
+    index('event_streamers_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const photo_streamers = pgTable(
+  'photo_streamers',
+  {
+    id: serial('id').primaryKey(),
+    photo: varchar('photo_id')
+      .notNull()
+      .references(() => photos.id, {
+        onDelete: 'set null',
+      }),
+    streamer: integer('streamer_id')
+      .notNull()
+      .references(() => streamers.id, {
+        onDelete: 'set null',
+      }),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('photo_streamers_photo_idx').on(columns.photo),
+    index('photo_streamers_streamer_idx').on(columns.streamer),
+    index('photo_streamers_updated_at_idx').on(columns.updatedAt),
+    index('photo_streamers_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const photo_squads = pgTable(
+  'photo_squads',
+  {
+    id: serial('id').primaryKey(),
+    photo: varchar('photo_id')
+      .notNull()
+      .references(() => photos.id, {
+        onDelete: 'set null',
+      }),
+    squad: integer('squad_id')
+      .notNull()
+      .references(() => squads.id, {
+        onDelete: 'set null',
+      }),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('photo_squads_photo_idx').on(columns.photo),
+    index('photo_squads_squad_idx').on(columns.squad),
+    index('photo_squads_updated_at_idx').on(columns.updatedAt),
+    index('photo_squads_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const photo_epochs = pgTable(
+  'photo_epochs',
+  {
+    id: serial('id').primaryKey(),
+    photo: varchar('photo_id')
+      .notNull()
+      .references(() => photos.id, {
+        onDelete: 'set null',
+      }),
+    epoch: integer('epoch_id')
+      .notNull()
+      .references(() => epochs.id, {
+        onDelete: 'set null',
+      }),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('photo_epochs_photo_idx').on(columns.photo),
+    index('photo_epochs_epoch_idx').on(columns.epoch),
+    index('photo_epochs_updated_at_idx').on(columns.updatedAt),
+    index('photo_epochs_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const photo_album_photos = pgTable(
+  'photo_album_photos',
+  {
+    id: serial('id').primaryKey(),
+    album: integer('album_id')
+      .notNull()
+      .references(() => photo_albums.id, {
+        onDelete: 'set null',
+      }),
+    photo: varchar('photo_id')
+      .notNull()
+      .references(() => photos.id, {
+        onDelete: 'set null',
+      }),
+    position: numeric('position', { mode: 'number' }).notNull().default(0),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 })
+      .defaultNow()
+      .notNull(),
+  },
+  (columns) => [
+    index('photo_album_photos_album_idx').on(columns.album),
+    index('photo_album_photos_photo_idx').on(columns.photo),
+    index('photo_album_photos_updated_at_idx').on(columns.updatedAt),
+    index('photo_album_photos_created_at_idx').on(columns.createdAt),
   ],
 )
 
@@ -701,6 +702,7 @@ export const payload_locked_documents_rels = pgTable(
     usersID: integer('users_id'),
     mediaID: integer('media_id'),
     streamersID: integer('streamers_id'),
+    'streamer-nicknamesID': integer('streamer_nicknames_id'),
     eventsID: integer('events_id'),
     squadsID: integer('squads_id'),
     epochsID: integer('epochs_id'),
@@ -708,6 +710,14 @@ export const payload_locked_documents_rels = pgTable(
     'stream-gridsID': integer('stream_grids_id'),
     'squad-membersID': integer('squad_members_id'),
     'epoch-participantsID': integer('epoch_participants_id'),
+    'photo-albumsID': integer('photo_albums_id'),
+    photosID: varchar('photos_id'),
+    'stream-grid-streamersID': integer('stream_grid_streamers_id'),
+    'event-streamersID': integer('event_streamers_id'),
+    'photo-streamersID': integer('photo_streamers_id'),
+    'photo-squadsID': integer('photo_squads_id'),
+    'photo-epochsID': integer('photo_epochs_id'),
+    'photo-album-photosID': integer('photo_album_photos_id'),
   },
   (columns) => [
     index('payload_locked_documents_rels_order_idx').on(columns.order),
@@ -716,6 +726,9 @@ export const payload_locked_documents_rels = pgTable(
     index('payload_locked_documents_rels_users_id_idx').on(columns.usersID),
     index('payload_locked_documents_rels_media_id_idx').on(columns.mediaID),
     index('payload_locked_documents_rels_streamers_id_idx').on(columns.streamersID),
+    index('payload_locked_documents_rels_streamer_nicknames_id_idx').on(
+      columns['streamer-nicknamesID'],
+    ),
     index('payload_locked_documents_rels_events_id_idx').on(columns.eventsID),
     index('payload_locked_documents_rels_squads_id_idx').on(columns.squadsID),
     index('payload_locked_documents_rels_epochs_id_idx').on(columns.epochsID),
@@ -724,6 +737,18 @@ export const payload_locked_documents_rels = pgTable(
     index('payload_locked_documents_rels_squad_members_id_idx').on(columns['squad-membersID']),
     index('payload_locked_documents_rels_epoch_participants_id_idx').on(
       columns['epoch-participantsID'],
+    ),
+    index('payload_locked_documents_rels_photo_albums_id_idx').on(columns['photo-albumsID']),
+    index('payload_locked_documents_rels_photos_id_idx').on(columns.photosID),
+    index('payload_locked_documents_rels_stream_grid_streamers_id_idx').on(
+      columns['stream-grid-streamersID'],
+    ),
+    index('payload_locked_documents_rels_event_streamers_id_idx').on(columns['event-streamersID']),
+    index('payload_locked_documents_rels_photo_streamers_id_idx').on(columns['photo-streamersID']),
+    index('payload_locked_documents_rels_photo_squads_id_idx').on(columns['photo-squadsID']),
+    index('payload_locked_documents_rels_photo_epochs_id_idx').on(columns['photo-epochsID']),
+    index('payload_locked_documents_rels_photo_album_photos_id_idx').on(
+      columns['photo-album-photosID'],
     ),
     foreignKey({
       columns: [columns['parent']],
@@ -744,6 +769,11 @@ export const payload_locked_documents_rels = pgTable(
       columns: [columns['streamersID']],
       foreignColumns: [streamers.id],
       name: 'payload_locked_documents_rels_streamers_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['streamer-nicknamesID']],
+      foreignColumns: [streamer_nicknames.id],
+      name: 'payload_locked_documents_rels_streamer_nicknames_fk',
     }).onDelete('cascade'),
     foreignKey({
       columns: [columns['eventsID']],
@@ -779,6 +809,46 @@ export const payload_locked_documents_rels = pgTable(
       columns: [columns['epoch-participantsID']],
       foreignColumns: [epoch_participants.id],
       name: 'payload_locked_documents_rels_epoch_participants_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['photo-albumsID']],
+      foreignColumns: [photo_albums.id],
+      name: 'payload_locked_documents_rels_photo_albums_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['photosID']],
+      foreignColumns: [photos.id],
+      name: 'payload_locked_documents_rels_photos_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['stream-grid-streamersID']],
+      foreignColumns: [stream_grid_streamers.id],
+      name: 'payload_locked_documents_rels_stream_grid_streamers_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['event-streamersID']],
+      foreignColumns: [event_streamers.id],
+      name: 'payload_locked_documents_rels_event_streamers_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['photo-streamersID']],
+      foreignColumns: [photo_streamers.id],
+      name: 'payload_locked_documents_rels_photo_streamers_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['photo-squadsID']],
+      foreignColumns: [photo_squads.id],
+      name: 'payload_locked_documents_rels_photo_squads_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['photo-epochsID']],
+      foreignColumns: [photo_epochs.id],
+      name: 'payload_locked_documents_rels_photo_epochs_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['photo-album-photosID']],
+      foreignColumns: [photo_album_photos.id],
+      name: 'payload_locked_documents_rels_photo_album_photos_fk',
     }).onDelete('cascade'),
   ],
 )
@@ -862,41 +932,7 @@ export const relations_users = relations(users, ({ many }) => ({
   }),
 }))
 export const relations_media = relations(media, () => ({}))
-export const relations_streamers_nicknames = relations(streamers_nicknames, ({ one }) => ({
-  _parentID: one(streamers, {
-    fields: [streamers_nicknames._parentID],
-    references: [streamers.id],
-    relationName: 'nicknames',
-  }),
-}))
-export const relations_streamers_blocks_hero = relations(streamers_blocks_hero, ({ one }) => ({
-  _parentID: one(streamers, {
-    fields: [streamers_blocks_hero._parentID],
-    references: [streamers.id],
-    relationName: '_blocks_hero',
-  }),
-}))
-export const relations_streamers_blocks_youtube_embed = relations(
-  streamers_blocks_youtube_embed,
-  ({ one }) => ({
-    _parentID: one(streamers, {
-      fields: [streamers_blocks_youtube_embed._parentID],
-      references: [streamers.id],
-      relationName: '_blocks_youtubeEmbed',
-    }),
-  }),
-)
-export const relations_streamers_blocks_quote = relations(streamers_blocks_quote, ({ one }) => ({
-  _parentID: one(streamers, {
-    fields: [streamers_blocks_quote._parentID],
-    references: [streamers.id],
-    relationName: '_blocks_quote',
-  }),
-}))
-export const relations_streamers = relations(streamers, ({ one, many }) => ({
-  nicknames: many(streamers_nicknames, {
-    relationName: 'nicknames',
-  }),
+export const relations_streamers = relations(streamers, ({ one }) => ({
   avatar: one(media, {
     fields: [streamers.avatar],
     references: [media.id],
@@ -907,69 +943,20 @@ export const relations_streamers = relations(streamers, ({ one, many }) => ({
     references: [media.id],
     relationName: 'banner',
   }),
-  _blocks_hero: many(streamers_blocks_hero, {
-    relationName: '_blocks_hero',
-  }),
-  _blocks_youtubeEmbed: many(streamers_blocks_youtube_embed, {
-    relationName: '_blocks_youtubeEmbed',
-  }),
-  _blocks_quote: many(streamers_blocks_quote, {
-    relationName: '_blocks_quote',
-  }),
 }))
-export const relations_events_blocks_event_youtube = relations(
-  events_blocks_event_youtube,
-  ({ one }) => ({
-    _parentID: one(events, {
-      fields: [events_blocks_event_youtube._parentID],
-      references: [events.id],
-      relationName: '_blocks_eventYoutube',
-    }),
-  }),
-)
-export const relations_events_blocks_event_quote = relations(
-  events_blocks_event_quote,
-  ({ one }) => ({
-    _parentID: one(events, {
-      fields: [events_blocks_event_quote._parentID],
-      references: [events.id],
-      relationName: '_blocks_eventQuote',
-    }),
-  }),
-)
-export const relations_events_blocks_event_report = relations(
-  events_blocks_event_report,
-  ({ one }) => ({
-    _parentID: one(events, {
-      fields: [events_blocks_event_report._parentID],
-      references: [events.id],
-      relationName: '_blocks_eventReport',
-    }),
-  }),
-)
-export const relations_events_blocks_event_s_m_c = relations(
-  events_blocks_event_s_m_c,
-  ({ one }) => ({
-    _parentID: one(events, {
-      fields: [events_blocks_event_s_m_c._parentID],
-      references: [events.id],
-      relationName: '_blocks_eventSMC',
-    }),
-  }),
-)
-export const relations_events_rels = relations(events_rels, ({ one }) => ({
-  parent: one(events, {
-    fields: [events_rels.parent],
-    references: [events.id],
-    relationName: '_rels',
-  }),
-  streamersID: one(streamers, {
-    fields: [events_rels.streamersID],
+export const relations_streamer_nicknames = relations(streamer_nicknames, ({ one }) => ({
+  streamer: one(streamers, {
+    fields: [streamer_nicknames.streamer],
     references: [streamers.id],
-    relationName: 'streamers',
+    relationName: 'streamer',
   }),
 }))
-export const relations_events = relations(events, ({ one, many }) => ({
+export const relations_events = relations(events, ({ one }) => ({
+  cover: one(media, {
+    fields: [events.cover],
+    references: [media.id],
+    relationName: 'cover',
+  }),
   epoch: one(epochs, {
     fields: [events.epoch],
     references: [epochs.id],
@@ -979,21 +966,6 @@ export const relations_events = relations(events, ({ one, many }) => ({
     fields: [events.grid],
     references: [stream_grids.id],
     relationName: 'grid',
-  }),
-  _blocks_eventYoutube: many(events_blocks_event_youtube, {
-    relationName: '_blocks_eventYoutube',
-  }),
-  _blocks_eventQuote: many(events_blocks_event_quote, {
-    relationName: '_blocks_eventQuote',
-  }),
-  _blocks_eventReport: many(events_blocks_event_report, {
-    relationName: '_blocks_eventReport',
-  }),
-  _blocks_eventSMC: many(events_blocks_event_s_m_c, {
-    relationName: '_blocks_eventSMC',
-  }),
-  _rels: many(events_rels, {
-    relationName: '_rels',
   }),
 }))
 export const relations_squads = relations(squads, ({ one }) => ({
@@ -1042,29 +1014,11 @@ export const relations_reviews = relations(reviews, ({ one }) => ({
     relationName: 'eventLink',
   }),
 }))
-export const relations_stream_grids_participants = relations(
-  stream_grids_participants,
-  ({ one }) => ({
-    _parentID: one(stream_grids, {
-      fields: [stream_grids_participants._parentID],
-      references: [stream_grids.id],
-      relationName: 'participants',
-    }),
-    streamer: one(streamers, {
-      fields: [stream_grids_participants.streamer],
-      references: [streamers.id],
-      relationName: 'streamer',
-    }),
-  }),
-)
-export const relations_stream_grids = relations(stream_grids, ({ one, many }) => ({
+export const relations_stream_grids = relations(stream_grids, ({ one }) => ({
   cover: one(media, {
     fields: [stream_grids.cover],
     references: [media.id],
     relationName: 'cover',
-  }),
-  participants: many(stream_grids_participants, {
-    relationName: 'participants',
   }),
 }))
 export const relations_squad_members = relations(squad_members, ({ one }) => ({
@@ -1091,6 +1045,92 @@ export const relations_epoch_participants = relations(epoch_participants, ({ one
     relationName: 'streamer',
   }),
 }))
+export const relations_photo_albums = relations(photo_albums, ({ one }) => ({
+  cover: one(media, {
+    fields: [photo_albums.cover],
+    references: [media.id],
+    relationName: 'cover',
+  }),
+}))
+export const relations_photos = relations(photos, ({ one }) => ({
+  image: one(media, {
+    fields: [photos.image],
+    references: [media.id],
+    relationName: 'image',
+  }),
+}))
+export const relations_stream_grid_streamers = relations(stream_grid_streamers, ({ one }) => ({
+  streamGrid: one(stream_grids, {
+    fields: [stream_grid_streamers.streamGrid],
+    references: [stream_grids.id],
+    relationName: 'streamGrid',
+  }),
+  streamer: one(streamers, {
+    fields: [stream_grid_streamers.streamer],
+    references: [streamers.id],
+    relationName: 'streamer',
+  }),
+}))
+export const relations_event_streamers = relations(event_streamers, ({ one }) => ({
+  event: one(events, {
+    fields: [event_streamers.event],
+    references: [events.id],
+    relationName: 'event',
+  }),
+  streamer: one(streamers, {
+    fields: [event_streamers.streamer],
+    references: [streamers.id],
+    relationName: 'streamer',
+  }),
+}))
+export const relations_photo_streamers = relations(photo_streamers, ({ one }) => ({
+  photo: one(photos, {
+    fields: [photo_streamers.photo],
+    references: [photos.id],
+    relationName: 'photo',
+  }),
+  streamer: one(streamers, {
+    fields: [photo_streamers.streamer],
+    references: [streamers.id],
+    relationName: 'streamer',
+  }),
+}))
+export const relations_photo_squads = relations(photo_squads, ({ one }) => ({
+  photo: one(photos, {
+    fields: [photo_squads.photo],
+    references: [photos.id],
+    relationName: 'photo',
+  }),
+  squad: one(squads, {
+    fields: [photo_squads.squad],
+    references: [squads.id],
+    relationName: 'squad',
+  }),
+}))
+export const relations_photo_epochs = relations(photo_epochs, ({ one }) => ({
+  photo: one(photos, {
+    fields: [photo_epochs.photo],
+    references: [photos.id],
+    relationName: 'photo',
+  }),
+  epoch: one(epochs, {
+    fields: [photo_epochs.epoch],
+    references: [epochs.id],
+    relationName: 'epoch',
+  }),
+}))
+export const relations_photo_album_photos = relations(photo_album_photos, ({ one }) => ({
+  album: one(photo_albums, {
+    fields: [photo_album_photos.album],
+    references: [photo_albums.id],
+    relationName: 'album',
+  }),
+  photo: one(photos, {
+    fields: [photo_album_photos.photo],
+    references: [photos.id],
+    relationName: 'photo',
+  }),
+}))
 export const relations_payload_kv = relations(payload_kv, () => ({}))
 export const relations_payload_locked_documents_rels = relations(
   payload_locked_documents_rels,
@@ -1114,6 +1154,11 @@ export const relations_payload_locked_documents_rels = relations(
       fields: [payload_locked_documents_rels.streamersID],
       references: [streamers.id],
       relationName: 'streamers',
+    }),
+    'streamer-nicknamesID': one(streamer_nicknames, {
+      fields: [payload_locked_documents_rels['streamer-nicknamesID']],
+      references: [streamer_nicknames.id],
+      relationName: 'streamer-nicknames',
     }),
     eventsID: one(events, {
       fields: [payload_locked_documents_rels.eventsID],
@@ -1150,6 +1195,46 @@ export const relations_payload_locked_documents_rels = relations(
       references: [epoch_participants.id],
       relationName: 'epoch-participants',
     }),
+    'photo-albumsID': one(photo_albums, {
+      fields: [payload_locked_documents_rels['photo-albumsID']],
+      references: [photo_albums.id],
+      relationName: 'photo-albums',
+    }),
+    photosID: one(photos, {
+      fields: [payload_locked_documents_rels.photosID],
+      references: [photos.id],
+      relationName: 'photos',
+    }),
+    'stream-grid-streamersID': one(stream_grid_streamers, {
+      fields: [payload_locked_documents_rels['stream-grid-streamersID']],
+      references: [stream_grid_streamers.id],
+      relationName: 'stream-grid-streamers',
+    }),
+    'event-streamersID': one(event_streamers, {
+      fields: [payload_locked_documents_rels['event-streamersID']],
+      references: [event_streamers.id],
+      relationName: 'event-streamers',
+    }),
+    'photo-streamersID': one(photo_streamers, {
+      fields: [payload_locked_documents_rels['photo-streamersID']],
+      references: [photo_streamers.id],
+      relationName: 'photo-streamers',
+    }),
+    'photo-squadsID': one(photo_squads, {
+      fields: [payload_locked_documents_rels['photo-squadsID']],
+      references: [photo_squads.id],
+      relationName: 'photo-squads',
+    }),
+    'photo-epochsID': one(photo_epochs, {
+      fields: [payload_locked_documents_rels['photo-epochsID']],
+      references: [photo_epochs.id],
+      relationName: 'photo-epochs',
+    }),
+    'photo-album-photosID': one(photo_album_photos, {
+      fields: [payload_locked_documents_rels['photo-album-photosID']],
+      references: [photo_album_photos.id],
+      relationName: 'photo-album-photos',
+    }),
   }),
 )
 export const relations_payload_locked_documents = relations(
@@ -1184,36 +1269,32 @@ export const relations_payload_migrations = relations(payload_migrations, () => 
 
 type DatabaseSchema = {
   enum_events_type: typeof enum_events_type
-  enum_events_event_ui_config_layout_template: typeof enum_events_event_ui_config_layout_template
-  enum_events_event_ui_config_event_vibe: typeof enum_events_event_ui_config_event_vibe
-  enum_epochs_accent_color: typeof enum_epochs_accent_color
   enum_reviews_attached_to: typeof enum_reviews_attached_to
-  enum_stream_grids_participants_role: typeof enum_stream_grids_participants_role
   enum_stream_grids_type: typeof enum_stream_grids_type
   enum_squad_members_role: typeof enum_squad_members_role
-  enum_epoch_participants_role_in_epoch: typeof enum_epoch_participants_role_in_epoch
+  enum_epoch_participants_role: typeof enum_epoch_participants_role
   enum_epoch_participants_style_strategy: typeof enum_epoch_participants_style_strategy
+  enum_stream_grid_streamers_role: typeof enum_stream_grid_streamers_role
   users_sessions: typeof users_sessions
   users: typeof users
   media: typeof media
-  streamers_nicknames: typeof streamers_nicknames
-  streamers_blocks_hero: typeof streamers_blocks_hero
-  streamers_blocks_youtube_embed: typeof streamers_blocks_youtube_embed
-  streamers_blocks_quote: typeof streamers_blocks_quote
   streamers: typeof streamers
-  events_blocks_event_youtube: typeof events_blocks_event_youtube
-  events_blocks_event_quote: typeof events_blocks_event_quote
-  events_blocks_event_report: typeof events_blocks_event_report
-  events_blocks_event_s_m_c: typeof events_blocks_event_s_m_c
+  streamer_nicknames: typeof streamer_nicknames
   events: typeof events
-  events_rels: typeof events_rels
   squads: typeof squads
   epochs: typeof epochs
   reviews: typeof reviews
-  stream_grids_participants: typeof stream_grids_participants
   stream_grids: typeof stream_grids
   squad_members: typeof squad_members
   epoch_participants: typeof epoch_participants
+  photo_albums: typeof photo_albums
+  photos: typeof photos
+  stream_grid_streamers: typeof stream_grid_streamers
+  event_streamers: typeof event_streamers
+  photo_streamers: typeof photo_streamers
+  photo_squads: typeof photo_squads
+  photo_epochs: typeof photo_epochs
+  photo_album_photos: typeof photo_album_photos
   payload_kv: typeof payload_kv
   payload_locked_documents: typeof payload_locked_documents
   payload_locked_documents_rels: typeof payload_locked_documents_rels
@@ -1223,24 +1304,23 @@ type DatabaseSchema = {
   relations_users_sessions: typeof relations_users_sessions
   relations_users: typeof relations_users
   relations_media: typeof relations_media
-  relations_streamers_nicknames: typeof relations_streamers_nicknames
-  relations_streamers_blocks_hero: typeof relations_streamers_blocks_hero
-  relations_streamers_blocks_youtube_embed: typeof relations_streamers_blocks_youtube_embed
-  relations_streamers_blocks_quote: typeof relations_streamers_blocks_quote
   relations_streamers: typeof relations_streamers
-  relations_events_blocks_event_youtube: typeof relations_events_blocks_event_youtube
-  relations_events_blocks_event_quote: typeof relations_events_blocks_event_quote
-  relations_events_blocks_event_report: typeof relations_events_blocks_event_report
-  relations_events_blocks_event_s_m_c: typeof relations_events_blocks_event_s_m_c
-  relations_events_rels: typeof relations_events_rels
+  relations_streamer_nicknames: typeof relations_streamer_nicknames
   relations_events: typeof relations_events
   relations_squads: typeof relations_squads
   relations_epochs: typeof relations_epochs
   relations_reviews: typeof relations_reviews
-  relations_stream_grids_participants: typeof relations_stream_grids_participants
   relations_stream_grids: typeof relations_stream_grids
   relations_squad_members: typeof relations_squad_members
   relations_epoch_participants: typeof relations_epoch_participants
+  relations_photo_albums: typeof relations_photo_albums
+  relations_photos: typeof relations_photos
+  relations_stream_grid_streamers: typeof relations_stream_grid_streamers
+  relations_event_streamers: typeof relations_event_streamers
+  relations_photo_streamers: typeof relations_photo_streamers
+  relations_photo_squads: typeof relations_photo_squads
+  relations_photo_epochs: typeof relations_photo_epochs
+  relations_photo_album_photos: typeof relations_photo_album_photos
   relations_payload_kv: typeof relations_payload_kv
   relations_payload_locked_documents_rels: typeof relations_payload_locked_documents_rels
   relations_payload_locked_documents: typeof relations_payload_locked_documents

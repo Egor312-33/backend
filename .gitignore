@@ -27,3 +27,18 @@ docker/vault/
 docker/vault-backup/
 gateway-service/blobs/
 docker/loki-wal/
+
+# Rust
+**/target/
+**/*.rs.bk
+
+# Logs
+**/*_err.txt
+**/*_out.txt
+
+# Environment
+.env.*
+!.env.example
+
+# Dependencies
+**/node_modules/

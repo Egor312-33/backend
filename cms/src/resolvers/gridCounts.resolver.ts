@@ -1,4 +1,4 @@
-import { enum_stream_grids_type, stream_grids, stream_grids_participants } from '@/generated-schema'
+import { enum_stream_grids_type, stream_grids, stream_grid_streamers } from '@/generated-schema'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import type { GraphQLResolveInfo } from 'graphql'
 import type { Payload, PayloadRequest } from 'payload'
@@ -16,10 +16,10 @@ export async function getGridCounts(
     .select({ type: stream_grids.type, count: sql<number>`count(distinct ${stream_grids.id})` })
     .from(stream_grids)
     .innerJoin(
-      stream_grids_participants,
+      stream_grid_streamers,
       and(
-        eq(stream_grids_participants._parentID, stream_grids.id),
-        eq(stream_grids_participants.streamer, streamerId),
+        eq(stream_grid_streamers.streamGrid, stream_grids.id),
+        eq(stream_grid_streamers.streamer, streamerId),
       ),
     )
     .where(inArray(stream_grids.type, GRID_TYPES))

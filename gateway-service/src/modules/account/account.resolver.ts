@@ -1,18 +1,15 @@
 import { NotFoundException } from "@nestjs/common";
 import { Args, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
-import { Authorized, Protected } from "src/shared/decorators";
-import { UserDataLoader } from "../dataloader/user.dataloader";
+import { Authorized, Loaders, Protected } from "src/shared/decorators";
 import { UserModel } from "../users/models/user.model";
 import { AccountClientGrpc } from "./account.grpc";
 import { GetAccountsInput } from "./inputs/get-accounts.input";
 import { AccountModel } from "./models/account.model";
+import { LoadersContext } from "../dataloader/loaders.service";
 
 @Resolver(() => AccountModel)
 export class AccountResolver {
-  constructor(
-    private readonly accountClient: AccountClientGrpc,
-    private readonly userDataLoader: UserDataLoader,
-  ) {}
+  constructor(private readonly accountClient: AccountClientGrpc) {}
 
   @Query(() => [AccountModel], { name: "GetAccounts" })
   public async getAccounts(@Args("input") input: GetAccountsInput) {
@@ -30,6 +27,7 @@ export class AccountResolver {
     });
 
     const account = response.account;
+    console.log("account", account);
     if (!account) {
       throw new NotFoundException("Account not found");
     }
@@ -38,11 +36,11 @@ export class AccountResolver {
   }
 
   @ResolveField(() => UserModel, { name: "user", nullable: true })
-  public async getUser(@Parent() account: AccountModel) {
-    const { userId } = account;
-
-    if (!userId) return null;
-
-    return this.userDataLoader.batch.load(userId);
+  public getUser(
+    @Parent() account: AccountModel,
+    @Loaders() loaders: LoadersContext,
+  ) {
+    if (!account.userId) return null;
+    return loaders.users.load(account.userId);
   }
 }
