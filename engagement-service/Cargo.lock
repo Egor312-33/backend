@@ -642,6 +642,7 @@ dependencies = [
 name = "engagement-service"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "axum",
  "dotenvy",
  "futures-util",
@@ -2847,9 +2848,9 @@ dependencies = [
 
 [[package]]
 name = "trash-streamers-contracts"
-version = "1.2.10"
+version = "2.0.1"
 source = "sparse+http://localhost:8000/api/v1/crates/"
-checksum = "a367ae43c3055156ef9514765da5393d82edae78ca4bd76ee36e9ed537afac29"
+checksum = "71322dbfdd97254798a3f576f0a3abdf42a033a7be2d631eed7e0313c91eab83"
 dependencies = [
  "prost",
  "tonic",
