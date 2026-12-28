@@ -1,4 +1,4 @@
-use domain::error::DomainError;
+use crate::domain::error::DomainError;
 
 pub type ApplicationResult<T> = Result<T, ApplicationError>;
 

@@ -1,4 +1,4 @@
-use application::error::ApplicationError;
+use crate::application::error::ApplicationError;
 use tonic::Status;
 
 pub fn to_status(error: ApplicationError) -> Status {

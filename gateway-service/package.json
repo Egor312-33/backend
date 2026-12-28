@@ -39,8 +39,8 @@
     "@opentelemetry/resources": "^2.7.0",
     "@opentelemetry/sdk-node": "^0.215.0",
     "@opentelemetry/semantic-conventions": "^1.40.0",
-    "@trash-streamers/common": "^1.2.62",
-    "@trash-streamers/contracts": "^1.2.9",
+    "@trash-streamers/common": "^1.2.64",
+    "@trash-streamers/contracts": "^2.0.2",
     "@trash-streamers/core": "^1.0.3",
     "@willsoto/nestjs-prometheus": "^6.0.2",
     "amqp-connection-manager": "^5.0.0",
@@ -64,7 +64,8 @@
     "pino-http": "^11.0.0",
     "prom-client": "^15.1.3",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "upgrade": "^1.1.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
