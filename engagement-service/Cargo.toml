@@ -8,9 +8,10 @@ axum = "0.8.9"
 tokio = { version = "1.53.1", features = ["full"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
+async-trait = "0.1"
 
 # gRPC
-contracts = { package = "trash-streamers-contracts", version = "1.2.10", registry = "kellnr" }
+contracts = { package = "trash-streamers-contracts", version = "2.0.2", registry = "kellnr" }
 tonic = "0.14"
 prost = "0.14"
 

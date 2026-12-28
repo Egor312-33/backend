@@ -1,115 +1,127 @@
 import { UseGuards } from "@nestjs/common";
 import { Args, Mutation, Query, Resolver } from "@nestjs/graphql";
-import { Int } from "@nestjs/graphql";
 
 import { Authorized, Protected } from "src/shared/decorators";
 import { OptionalJwtAuthGuard } from "src/shared/guards";
 import type { UserModel } from "../users/models/user.model";
 import { EngagementClientGrpc } from "./engagement.grpc";
-import { EngagementPublisher } from "./engagement.publisher";
-import { SetPhotoLikeInput } from "./inputs/set-photo-like.input";
-import { SetPhotoRatingInput } from "./inputs/set-photo-rating.input";
-import { PhotoLikesModel, PhotoRatingModel } from "./models/engagement.model";
+import { SetRatingInput } from "./inputs/set-rating.input";
+import { SetVoteInput } from "./inputs/set-vote.input";
+import { EngagementTargetInput } from "./inputs/engagement-target.input";
+import { RatingModel } from "./models/rating.model";
+import { VotesModel } from "./models/votes.model";
+import { TargetVotesModel } from "./models/target-votes.model";
+import { BatchGetVotesInput } from "./inputs/batch-get-votes.input";
 
-/** Полиморфный таргет: пока только фото стримеров, далее фото эпох/сквадов. */
-const PHOTO_TARGET_TYPE = "photo";
-
-/** Рейтинг и лайки — независимые данные: свои Query, свои Mutation, свои RMQ-события. */
-@Resolver(() => PhotoRatingModel)
+@Resolver()
 export class EngagementResolver {
-  public constructor(
-    private readonly engagementClient: EngagementClientGrpc,
-    private readonly publisher: EngagementPublisher,
-  ) {}
+  public constructor(private readonly engagementClient: EngagementClientGrpc) {}
 
-  /**
-   * Чтение рейтинга: публичное — агрегаты видны всем, как на больших сайтах.
-   * «Моя» оценка возвращается только при валидном JWT (OptionalJwtAuthGuard);
-   * для анонимного user_id пустой — Rust вернёт my_rating = null.
-   */
   @UseGuards(OptionalJwtAuthGuard)
-  @Query(() => PhotoRatingModel, { name: "getPhotoRating" })
-  public async getPhotoRating(
-    @Args("photoId", { type: () => Int }) photoId: number,
+  @Query(() => VotesModel, { name: "getVotes" })
+  public async getVotes(
+    @Args("data") input: EngagementTargetInput,
     @Authorized() user: UserModel | null,
-  ): Promise<PhotoRatingModel> {
-    const response = await this.engagementClient.call("getPhotoRating", {
-      targetType: PHOTO_TARGET_TYPE,
-      targetId: photoId,
-      userId: user?.id ?? "",
+  ): Promise<VotesModel> {
+    const response = await this.engagementClient.call("getVotes", {
+      target: this.toTarget(input),
+      userId: user?.id,
     });
 
-    return PhotoRatingModel.fromGrpc(response);
+    return response.votes!;
   }
 
-  /** Чтение лайков: публичное; my_liked только при валидном JWT. */
   @UseGuards(OptionalJwtAuthGuard)
-  @Query(() => PhotoLikesModel, { name: "getPhotoLikes" })
-  public async getPhotoLikes(
-    @Args("photoId", { type: () => Int }) photoId: number,
+  @Query(() => RatingModel, { name: "getRating" })
+  public async getRating(
+    @Args("data") input: EngagementTargetInput,
     @Authorized() user: UserModel | null,
-  ): Promise<PhotoLikesModel> {
-    const response = await this.engagementClient.call("getPhotoLikes", {
-      targetType: PHOTO_TARGET_TYPE,
-      targetId: photoId,
-      userId: user?.id ?? "",
+  ): Promise<RatingModel> {
+    const response = await this.engagementClient.call("getRating", {
+      target: this.toTarget(input),
+      userId: user?.id,
     });
 
-    return PhotoLikesModel.fromGrpc(response);
+    return response.rating!;
   }
 
-  /**
-   * Оценка: через очередь RMQ (продакшен-паттерн больших сайтов). Только авторизованным.
-   * userId — из JWT (guard/decorator): клиент его не отправляет.
-   * Возвращает актуальные агрегаты (ratingAvg/ratingCount/myRating) — фронт
-   * обновляет кеш из ответа мутации (без refetch).
-   */
   @Protected()
-  @Mutation(() => PhotoRatingModel, { name: "setPhotoRating" })
-  public async setPhotoRating(
-    @Args("input") input: SetPhotoRatingInput,
+  @Mutation(() => VotesModel, { name: "setVote" })
+  public async setVote(
+    @Args("data") input: SetVoteInput,
     @Authorized() user: UserModel,
-  ): Promise<PhotoRatingModel> {
-    await this.publisher.publishRatingChanged({
-      targetType: PHOTO_TARGET_TYPE,
-      targetId: input.photoId,
+  ): Promise<VotesModel> {
+    const response = await this.engagementClient.call("setVote", {
+      target: this.toTarget(input),
+      userId: user.id,
+      vote: input.vote,
+    });
+
+    return response.votes!;
+  }
+
+  @Protected()
+  @Mutation(() => VotesModel, { name: "removeVote" })
+  public async removeVote(
+    @Args("data") input: EngagementTargetInput,
+    @Authorized() user: UserModel,
+  ): Promise<VotesModel> {
+    const response = await this.engagementClient.call("removeVote", {
+      target: this.toTarget(input),
+      userId: user.id,
+    });
+
+    return response.votes!;
+  }
+
+  @Protected()
+  @Mutation(() => RatingModel, { name: "setRating" })
+  public async setRating(
+    @Args("data") input: SetRatingInput,
+    @Authorized() user: UserModel,
+  ): Promise<RatingModel> {
+    const response = await this.engagementClient.call("setRating", {
+      target: this.toTarget(input),
       userId: user.id,
       rating: input.rating,
     });
 
-    const response = await this.engagementClient.call("getPhotoRating", {
-      targetType: PHOTO_TARGET_TYPE,
-      targetId: input.photoId,
-      userId: user.id,
-    });
-
-    return PhotoRatingModel.fromGrpc(response);
+    return response.rating!;
   }
 
-  /**
-   * Лайк: через очередь RMQ. Только авторизованным. userId — из JWT.
-   * Возвращает актуальные агрегаты (likesCount/myLiked) для кеша фронта.
-   */
   @Protected()
-  @Mutation(() => PhotoLikesModel, { name: "setPhotoLike" })
-  public async setPhotoLike(
-    @Args("input") input: SetPhotoLikeInput,
+  @Mutation(() => RatingModel, { name: "removeRating" })
+  public async removeRating(
+    @Args("data") input: EngagementTargetInput,
     @Authorized() user: UserModel,
-  ): Promise<PhotoLikesModel> {
-    await this.publisher.publishLikeChanged({
-      targetType: PHOTO_TARGET_TYPE,
-      targetId: input.photoId,
-      userId: user.id,
-      isLiked: input.isLiked,
-    });
-
-    const response = await this.engagementClient.call("getPhotoLikes", {
-      targetType: PHOTO_TARGET_TYPE,
-      targetId: input.photoId,
+  ): Promise<RatingModel> {
+    const response = await this.engagementClient.call("removeRating", {
+      target: this.toTarget(input),
       userId: user.id,
     });
 
-    return PhotoLikesModel.fromGrpc(response);
+    return response.rating!;
+  }
+
+  @UseGuards(OptionalJwtAuthGuard)
+  @Query(() => [TargetVotesModel], { name: "batchGetVotes" })
+  public async batchGetVotes(
+    @Args("data") input: BatchGetVotesInput,
+    @Authorized() user: UserModel | null,
+  ): Promise<TargetVotesModel[]> {
+    const response = await this.engagementClient.call("batchGetVotes", {
+      targetType: input.targetType,
+      targetIds: input.targetIds,
+      userId: user?.id,
+    });
+
+    return (response.items ?? []).map((item) => ({
+      targetId: item.targetId,
+      votes: item.votes!,
+    }));
+  }
+
+  private toTarget(input: EngagementTargetInput) {
+    return { type: input.targetType, id: input.targetId };
   }
 }
-

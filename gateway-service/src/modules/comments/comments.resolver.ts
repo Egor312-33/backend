@@ -25,6 +25,7 @@ import { PhotoCommentsModel } from "./models/photo-comments.model";
 import { DeletePhotoCommentInput } from "./inputs/delete-photo-comment.input";
 import { MessagingService } from "src/core/messaging/messaging.service";
 import { nanoid } from "nanoid";
+import { VotesModel } from "../engagement/models/votes.model";
 
 @Resolver(() => CommentModel)
 export class CommentsResolver {
@@ -104,5 +105,15 @@ export class CommentsResolver {
     });
 
     return deleted;
+  }
+
+  @ResolveField(() => VotesModel, { name: "votes", nullable: true })
+  public async votes(
+    @Parent() comment: CommentModel,
+    @Authorized() user: UserModel | null,
+    @Loaders() loaders: LoadersContext,
+  ) {
+    const item = await loaders.commentVotes(user?.id).load(comment.id);
+    return item?.votes ?? null;
   }
 }

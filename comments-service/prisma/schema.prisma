@@ -24,9 +24,9 @@ model Comment {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  @@index([targetType, targetId, createdAt(sort: Desc), id(sort: Desc)], map: "comments_target_created_at_idx")
+  @@index([targetType, targetId, parentId, createdAt(sort: Desc), id(sort: Desc)], map: "comments_target_parent_created_at_idx")
   @@index([userId], map: "comments_user_id_idx")
-  @@index([parentId], map: "comments_parent_id_idx")
+  @@index([parentId, createdAt, id], map: "comments_parent_created_at_idx")
   @@map("comments")
 }
 

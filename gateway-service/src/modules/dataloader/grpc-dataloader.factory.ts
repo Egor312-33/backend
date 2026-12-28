@@ -1,17 +1,14 @@
 import DataLoader from "dataloader";
 
-interface HasId {
-  id: string;
-}
-
-export function createBatchLoader<T extends HasId>(
+export function createBatchLoader<T>(
   fetch: (ids: string[]) => Promise<T[]>,
+  keyOf: (item: T) => string,
   maxBatchSize = 100,
 ): DataLoader<string, T | null> {
   return new DataLoader<string, T | null>(
     async (ids) => {
       const items = await fetch([...ids]);
-      const map = new Map(items.map((item) => [item.id, item]));
+      const map = new Map(items.map((item) => [keyOf(item), item]));
       return ids.map((id) => map.get(id) ?? null);
     },
     { maxBatchSize },
